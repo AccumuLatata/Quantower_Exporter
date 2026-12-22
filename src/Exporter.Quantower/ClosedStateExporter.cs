@@ -11,7 +11,7 @@ public sealed class ClosedStateExporter : Indicator
     private static JsonlWriter? Writer;
     private static string? WriterPath;
 
-    [InputParameter("Rolle: 0=RJBO 1m, 1=Trend 5m, 2=Elliott 30m", 10, 0, 2, 1, 0)]
+    [InputParameter("Rolle wird vom Chart gesetzt: 1m, 5m, 30m", 10, 0, 2, 1, 0)]
     public int RoleSetting = 0;
 
     [InputParameter("Ausgabeordner", 20)]
@@ -34,22 +34,21 @@ public sealed class ClosedStateExporter : Indicator
         AddLineSeries("exporter_hidden", Color.Transparent, 0, LineStyle.Solid);
     }
 
+    private bool _tradesHooked;
+
     protected override void OnInit()
     {
-        if (Symbol != null && Role() == ChartRole.Rjbo1m)
-            Symbol.NewLast += OnNewLast;
+        HookTradesIfNeeded();
     }
 
     protected override void OnClear()
     {
-        if (Symbol != null)
-            Symbol.NewLast -= OnNewLast;
+        UnhookTrades();
     }
 
     public override void Dispose()
     {
-        if (Symbol != null)
-            Symbol.NewLast -= OnNewLast;
+        UnhookTrades();
         base.Dispose();
     }
 
@@ -61,6 +60,11 @@ public sealed class ClosedStateExporter : Indicator
 
         bool historical = args != null && args.Reason == UpdateReason.HistoricalBar;
 
+        if (!TryChartRole(out ChartRole role))
+            return;
+
+        HookTradesIfNeeded();
+
         DateTime latestOpen = DateTime.SpecifyKind(Time(0), DateTimeKind.Utc);
         DateTime? closedOpen = _tracker.Observe(latestOpen);
         if (closedOpen is null || historical)
@@ -70,7 +74,6 @@ public sealed class ClosedStateExporter : Indicator
         if (closedOffset < 0)
             return;
 
-        ChartRole role = Role();
         if (role == ChartRole.Rjbo1m)
             PublishRjbo(closedOpen.Value, closedOffset);
         else if (role == ChartRole.Trend5m)
@@ -89,7 +92,7 @@ public sealed class ClosedStateExporter : Indicator
     public override void OnPaintChart(PaintChartEventArgs args)
     {
         base.OnPaintChart(args);
-        if (Role() != ChartRole.Elliott30m || _pendingElliottCloseUtc is null)
+        if (!TryChartRole(out ChartRole role) || role != ChartRole.Elliott30m || _pendingElliottCloseUtc is null)
             return;
 
         ElliottSlice slice = ElliottSharedReader.Read(SymbolName(), PeriodName(), _pendingElliottCloseUtc.Value, _pendingElliottClose);
@@ -170,7 +173,7 @@ public sealed class ClosedStateExporter : Indicator
 
     private void OnNewLast(Symbol symbol, Last last)
     {
-        if (last is null)
+        if (last is null || !TryChartRole(out ChartRole role) || role != ChartRole.Rjbo1m)
             return;
         lock (_tradeGate)
         {
@@ -195,12 +198,32 @@ public sealed class ClosedStateExporter : Indicator
 
     private int OffsetOf(int absolute) => (Count - 1) - absolute;
 
-    private ChartRole Role() => RoleSetting switch
+    private bool TryChartRole(out ChartRole role)
     {
-        1 => ChartRole.Trend5m,
-        2 => ChartRole.Elliott30m,
-        _ => ChartRole.Rjbo1m
-    };
+        role = default;
+        if (Count < 2)
+            return false;
+
+        DateTime latest = DateTime.SpecifyKind(Time(0), DateTimeKind.Utc);
+        DateTime previous = DateTime.SpecifyKind(Time(1), DateTimeKind.Utc);
+        return ChartRoleInfo.TryFromBarSpacing(latest - previous, out role);
+    }
+
+    private void HookTradesIfNeeded()
+    {
+        if (_tradesHooked || Symbol is null || !TryChartRole(out ChartRole role) || role != ChartRole.Rjbo1m)
+            return;
+        Symbol.NewLast += OnNewLast;
+        _tradesHooked = true;
+    }
+
+    private void UnhookTrades()
+    {
+        if (!_tradesHooked || Symbol is null)
+            return;
+        Symbol.NewLast -= OnNewLast;
+        _tradesHooked = false;
+    }
 
     private string SymbolName() => Symbol?.Name ?? "";
 

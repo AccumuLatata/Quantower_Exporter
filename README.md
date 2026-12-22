@@ -37,11 +37,7 @@ Diese drei Dateien nach `C:\Quantower\Settings\Scripts\Indicators\` kopieren:
 - `Exporter.Core.dll`
 - `TDSequential.Engine.dll`
 
-Quantower vollstaendig beenden und neu starten. Den Indikator nicht unter Custom Scripts suchen. Im normalen Indikator-Dialog nach `BTC Closed Exporter` suchen und auf die drei Charts legen:
-
-- 1m, Rolle 0
-- 5m, Rolle 1
-- 30m, Rolle 2
+Quantower vollstaendig beenden und neu starten. Den Indikator nicht unter Custom Scripts suchen. Im normalen Indikator-Dialog nach `BTC Closed Exporter` suchen und auf die drei Charts legen. Die Rolle kommt vom Chartzeitraum: 1m liest RJBO, 5m rechnet Trend Counter, 30m liest Elliott. Eine falsche Rolle-Einstellung wird ignoriert.
 
 Die Ausgabe liegt unter `C:\Users\frich\Documents\QuantowerExport\btc-closed.jsonl`.
 

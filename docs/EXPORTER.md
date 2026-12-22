@@ -10,9 +10,9 @@ Der Zugangstest auf ALTrading hat gezeigt: Quantower oeffnet keine lokale Schnit
 
 | Chart | Indikator | Rolle im Exporter |
 | --- | --- | --- |
-| 1m | RJBO v5 | Rolle 0 |
-| 5m | TD Sequential | Rolle 1 |
-| 30m | Elliott Wave | Rolle 2 |
+| 1m | RJBO v5 | aus dem 1m-Zeitraum |
+| 5m | TD Sequential | aus dem 5m-Zeitraum |
+| 30m | Elliott Wave | aus dem 30m-Zeitraum |
 
 Symbol im Workspace: `BTCUSDT_SWAP` ueber Bybit V5.
 
@@ -56,9 +56,10 @@ dotnet build src\Exporter.Quantower\Exporter.Quantower.csproj -c Release -p:Quan
 
 3. `Exporter.Quantower.dll` aus `src\Exporter.Quantower\bin\Release\net10.0-windows\` muss deutlich groesser als 4 KB sein. Dann `Exporter.Quantower.dll`, `Exporter.Core.dll` und `TDSequential.Engine.dll` nach `C:\Quantower\Settings\Scripts\Indicators\` kopieren. `ElliottWave.Core.dll` nicht ersetzen. Im Indikator-Dialog nach `BTC Closed Exporter` suchen, nicht unter Custom Scripts.
 4. Quantower neu starten oder die Indikatoren neu laden.
-5. Auf den 1m-Chart `BTC Closed Exporter` legen, Rolle 0.
-6. Auf den 5m-Chart denselben Indikator legen, Rolle 1.
-7. Auf den 30m-Chart denselben Indikator legen, Rolle 2.
+5. Auf den 1m-Chart `BTC Closed Exporter` legen. Der 1m-Zeitraum liest RJBO.
+6. Auf den 5m-Chart denselben Indikator legen. Der 5m-Zeitraum rechnet Trend Counter.
+7. Auf den 30m-Chart denselben Indikator legen. Der 30m-Zeitraum liest Elliott.
+Die Rolle-Einstellung darf falsch stehen. Der Chartzeitraum entscheidet, damit ein 5m-Schluss RJBO nicht ueberschreibt und ein 30m-Schluss Elliott nicht auslaesst.
 8. Ausgabeordner bleibt `C:\Users\frich\Documents\QuantowerExport`.
 
 ## Abnahme

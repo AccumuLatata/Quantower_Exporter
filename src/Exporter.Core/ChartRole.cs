@@ -24,4 +24,32 @@ public static class ChartRoleInfo
         ChartRole.Elliott30m => "30m",
         _ => throw new ArgumentOutOfRangeException(nameof(role))
     };
+
+    /// <summary>
+    /// The chart timeframe selects the role. A wrong Rolle setting must not
+    /// publish RJBO from the 5m chart or Trend Counter from the 30m chart.
+    /// </summary>
+    public static bool TryFromBarSpacing(TimeSpan spacing, out ChartRole role)
+    {
+        if (spacing == TimeSpan.FromMinutes(1))
+        {
+            role = ChartRole.Rjbo1m;
+            return true;
+        }
+
+        if (spacing == TimeSpan.FromMinutes(5))
+        {
+            role = ChartRole.Trend5m;
+            return true;
+        }
+
+        if (spacing == TimeSpan.FromMinutes(30))
+        {
+            role = ChartRole.Elliott30m;
+            return true;
+        }
+
+        role = default;
+        return false;
+    }
 }

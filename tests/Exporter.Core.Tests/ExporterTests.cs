@@ -67,6 +67,18 @@ public class ExporterTests
     }
 
     [Fact]
+    public void Chart_timeframe_selects_the_exporter_role()
+    {
+        Assert.True(ChartRoleInfo.TryFromBarSpacing(TimeSpan.FromMinutes(1), out ChartRole one));
+        Assert.Equal(ChartRole.Rjbo1m, one);
+        Assert.True(ChartRoleInfo.TryFromBarSpacing(TimeSpan.FromMinutes(5), out ChartRole five));
+        Assert.Equal(ChartRole.Trend5m, five);
+        Assert.True(ChartRoleInfo.TryFromBarSpacing(TimeSpan.FromMinutes(30), out ChartRole thirty));
+        Assert.Equal(ChartRole.Elliott30m, thirty);
+        Assert.False(ChartRoleInfo.TryFromBarSpacing(TimeSpan.FromMinutes(15), out _));
+    }
+
+    [Fact]
     public void Stale_uses_each_indicators_own_period()
     {
         var open = new DateTime(2026, 12, 22, 20, 0, 0, DateTimeKind.Utc);
