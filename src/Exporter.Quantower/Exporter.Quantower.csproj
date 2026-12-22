@@ -7,15 +7,30 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <AllowEmptyQuantower Condition="'$(AllowEmptyQuantower)' == '' AND '$(OS)' != 'Windows_NT'">true</AllowEmptyQuantower>
+    <QuantowerSearchRoot Condition="'$(QuantowerSearchRoot)' == ''">C:\Quantower\TradingPlatform</QuantowerSearchRoot>
     <QuantowerBin Condition="'$(QuantowerBin)' == ''">$(QUANTOWER_BIN)</QuantowerBin>
-    <QuantowerDll Condition="'$(QuantowerBin)' != ''">$([System.IO.Path]::Combine('$(QuantowerBin)', 'TradingPlatform.BusinessLayer.dll'))</QuantowerDll>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <_QuantowerApiCandidate Include="$(QuantowerSearchRoot)\*\bin\TradingPlatform.BusinessLayer.dll" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <_FoundQuantowerApi>@(_QuantowerApiCandidate->Last())</_FoundQuantowerApi>
+    <QuantowerDll Condition="'$(QuantowerDll)' == '' AND '$(QuantowerBin)' != ''">$([System.IO.Path]::Combine('$(QuantowerBin)', 'TradingPlatform.BusinessLayer.dll'))</QuantowerDll>
+    <QuantowerDll Condition="'$(QuantowerDll)' != '' AND !Exists('$(QuantowerDll)') AND '$(_FoundQuantowerApi)' != ''">$(_FoundQuantowerApi)</QuantowerDll>
+    <QuantowerDll Condition="'$(QuantowerDll)' == '' AND '$(_FoundQuantowerApi)' != ''">$(_FoundQuantowerApi)</QuantowerDll>
     <QuantowerAvailable Condition="'$(QuantowerDll)' != '' AND Exists('$(QuantowerDll)')">true</QuantowerAvailable>
   </PropertyGroup>
 
   <Target Name="RequireQuantowerApi" BeforeTargets="BeforeCompile">
+    <Message
+      Condition="'$(QuantowerAvailable)' == 'true'"
+      Importance="high"
+      Text="Using Quantower API at $(QuantowerDll)" />
     <Error
       Condition="'$(QuantowerAvailable)' != 'true' AND '$(AllowEmptyQuantower)' != 'true'"
-      Text="TradingPlatform.BusinessLayer.dll was not found at '$(QuantowerDll)'. Pass -p:QuantowerBin to the folder that contains that DLL. An empty Exporter.Quantower.dll will not appear in Quantower." />
+      Text="TradingPlatform.BusinessLayer.dll was not found at '$(QuantowerDll)'. Searched $(QuantowerSearchRoot)\*\bin. Run: Get-ChildItem -Path C:\Quantower -Recurse -Filter TradingPlatform.BusinessLayer.dll" />
   </Target>
 
   <ItemGroup>

@@ -16,16 +16,17 @@ Die Tests brauchen kein Quantower. Sie pruefen Balkenschluss, Zusammenfuehrung d
 
 Voraussetzung: .NET SDK und Quantower. Der Indikatorordner ist `C:\Quantower\Settings\Scripts\Indicators`.
 
-Zuerst den Quantower-API-Pfad pruefen. Der Versionsordner aendert sich:
+Zuerst den Quantower-API-Pfad pruefen. Der Versionsordner aendert sich, und `v1.147.17` enthaelt die Datei oft nicht. TD Sequential auf diesem Rechner nutzte `v1.147.14`:
 
 ```powershell
-Get-ChildItem "C:\Quantower\TradingPlatform\*\bin\TradingPlatform.BusinessLayer.dll"
+Get-ChildItem -Path C:\Quantower -Recurse -Filter TradingPlatform.BusinessLayer.dll |
+  Select-Object FullName, Length, LastWriteTime
 ```
 
-Dann bauen. `QuantowerBin` ist der `bin`-Ordner aus dem Befehl oben:
+Dann bauen. `QuantowerBin` ist der `bin`-Ordner der gefundenen Datei. Ohne `-p:QuantowerBin` sucht der Build selbst unter `C:\Quantower\TradingPlatform\*\bin`:
 
 ```powershell
-dotnet build src\Exporter.Quantower\Exporter.Quantower.csproj -c Release -p:QuantowerBin="C:\Quantower\TradingPlatform\v1.147.17\bin"
+dotnet build src\Exporter.Quantower\Exporter.Quantower.csproj -c Release -p:QuantowerBin="C:\Quantower\TradingPlatform\v1.147.14\bin"
 ```
 
 Wenn die API-DLL fehlt, bricht der Build jetzt ab. Eine erfolgreiche `Exporter.Quantower.dll` liegt unter `src\Exporter.Quantower\bin\Release\net10.0-windows\` und ist deutlich groesser als 4 KB. 4 KB bedeutet, dass der Indikator nicht einkompiliert wurde und in Quantower nicht erscheint.

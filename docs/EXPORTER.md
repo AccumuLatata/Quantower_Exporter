@@ -47,10 +47,11 @@ Eine Zeile ist `complete`, wenn RJBO gefunden wurde, Orderflow da ist, Elliott v
 ## Einbau auf ALTrading
 
 1. Quantower ist Version 1.147.17 unter `C:\Quantower\TradingPlatform\v1.147.17`.
-2. Auf ALTrading den API-Pfad mit `Get-ChildItem "C:\Quantower\TradingPlatform\*\bin\TradingPlatform.BusinessLayer.dll"` pruefen, dann bauen. Ohne diese DLL entsteht eine leere 4-KB-Datei, die Quantower nicht listet:
+2. Auf ALTrading den API-Pfad suchen. `v1.147.17` enthaelt `TradingPlatform.BusinessLayer.dll` oft nicht; TD Sequential nutzte `v1.147.14`:
 
 ```powershell
-dotnet build src\Exporter.Quantower\Exporter.Quantower.csproj -c Release -p:QuantowerBin="C:\Quantower\TradingPlatform\v1.147.17\bin"
+Get-ChildItem -Path C:\Quantower -Recurse -Filter TradingPlatform.BusinessLayer.dll
+dotnet build src\Exporter.Quantower\Exporter.Quantower.csproj -c Release -p:QuantowerBin="C:\Quantower\TradingPlatform\v1.147.14\bin"
 ```
 
 3. `Exporter.Quantower.dll` aus `src\Exporter.Quantower\bin\Release\net10.0-windows\` muss deutlich groesser als 4 KB sein. Dann `Exporter.Quantower.dll`, `Exporter.Core.dll` und `TDSequential.Engine.dll` nach `C:\Quantower\Settings\Scripts\Indicators\` kopieren. `ElliottWave.Core.dll` nicht ersetzen. Im Indikator-Dialog nach `BTC Closed Exporter` suchen, nicht unter Custom Scripts.
