@@ -14,13 +14,29 @@ Die Tests brauchen kein Quantower. Sie pruefen Balkenschluss, Zusammenfuehrung d
 
 ## Auf ALTrading bauen
 
-Voraussetzung: .NET SDK und Quantower 1.147.17.
+Voraussetzung: .NET SDK und Quantower. Der Indikatorordner ist `C:\Quantower\Settings\Scripts\Indicators`.
+
+Zuerst den Quantower-API-Pfad pruefen. Der Versionsordner aendert sich:
+
+```powershell
+Get-ChildItem "C:\Quantower\TradingPlatform\*\bin\TradingPlatform.BusinessLayer.dll"
+```
+
+Dann bauen. `QuantowerBin` ist der `bin`-Ordner aus dem Befehl oben:
 
 ```powershell
 dotnet build src\Exporter.Quantower\Exporter.Quantower.csproj -c Release -p:QuantowerBin="C:\Quantower\TradingPlatform\v1.147.17\bin"
 ```
 
-Danach `Exporter.Quantower.dll`, `Exporter.Core.dll` und `TDSequential.Engine.dll` nach `C:\Quantower\Settings\Scripts\Indicators\` kopieren. Den Indikator `BTC Closed Exporter` auf die drei Charts legen:
+Wenn die API-DLL fehlt, bricht der Build jetzt ab. Eine erfolgreiche `Exporter.Quantower.dll` liegt unter `src\Exporter.Quantower\bin\Release\net10.0-windows\` und ist deutlich groesser als 4 KB. 4 KB bedeutet, dass der Indikator nicht einkompiliert wurde und in Quantower nicht erscheint.
+
+Diese drei Dateien nach `C:\Quantower\Settings\Scripts\Indicators\` kopieren:
+
+- `Exporter.Quantower.dll`
+- `Exporter.Core.dll`
+- `TDSequential.Engine.dll`
+
+Quantower vollstaendig beenden und neu starten. Den Indikator nicht unter Custom Scripts suchen. Im normalen Indikator-Dialog nach `BTC Closed Exporter` suchen und auf die drei Charts legen:
 
 - 1m, Rolle 0
 - 5m, Rolle 1

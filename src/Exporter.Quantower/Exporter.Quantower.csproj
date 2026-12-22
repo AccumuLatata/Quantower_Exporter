@@ -1,14 +1,22 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFramework>net10.0-windows</TargetFramework>
     <RootNamespace>Exporter.Quantower</RootNamespace>
     <AssemblyName>Exporter.Quantower</AssemblyName>
-    <EnableDynamicLoading>true</EnableDynamicLoading>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <AllowEmptyQuantower Condition="'$(AllowEmptyQuantower)' == '' AND '$(OS)' != 'Windows_NT'">true</AllowEmptyQuantower>
     <QuantowerBin Condition="'$(QuantowerBin)' == ''">$(QUANTOWER_BIN)</QuantowerBin>
-    <QuantowerAvailable Condition="'$(QuantowerBin)' != '' AND Exists('$(QuantowerBin)/TradingPlatform.BusinessLayer.dll')">true</QuantowerAvailable>
+    <QuantowerDll Condition="'$(QuantowerBin)' != ''">$([System.IO.Path]::Combine('$(QuantowerBin)', 'TradingPlatform.BusinessLayer.dll'))</QuantowerDll>
+    <QuantowerAvailable Condition="'$(QuantowerDll)' != '' AND Exists('$(QuantowerDll)')">true</QuantowerAvailable>
   </PropertyGroup>
+
+  <Target Name="RequireQuantowerApi" BeforeTargets="BeforeCompile">
+    <Error
+      Condition="'$(QuantowerAvailable)' != 'true' AND '$(AllowEmptyQuantower)' != 'true'"
+      Text="TradingPlatform.BusinessLayer.dll was not found at '$(QuantowerDll)'. Pass -p:QuantowerBin to the folder that contains that DLL. An empty Exporter.Quantower.dll will not appear in Quantower." />
+  </Target>
 
   <ItemGroup>
     <ProjectReference Include="..\Exporter.Core\Exporter.Core.csproj" />
@@ -22,7 +30,7 @@
 
   <ItemGroup Condition="'$(QuantowerAvailable)' == 'true'">
     <Reference Include="TradingPlatform.BusinessLayer">
-      <HintPath>$(QuantowerBin)/TradingPlatform.BusinessLayer.dll</HintPath>
+      <HintPath>$(QuantowerDll)</HintPath>
       <Private>false</Private>
     </Reference>
   </ItemGroup>
