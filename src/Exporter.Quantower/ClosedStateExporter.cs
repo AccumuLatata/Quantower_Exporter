@@ -1,0 +1,208 @@
+using System.Drawing;
+using Exporter.Core;
+using TradingPlatform.BusinessLayer;
+
+namespace Exporter.Quantower;
+
+public sealed class ClosedStateExporter : Indicator
+{
+    private static readonly object Gate = new();
+    private static SnapshotHub Hub { get; } = new();
+    private static JsonlWriter? Writer;
+    private static string? WriterPath;
+
+    [InputParameter("Rolle: 0=RJBO 1m, 1=Trend 5m, 2=Elliott 30m", 10, 0, 2, 1, 0)]
+    public int RoleSetting = 0;
+
+    [InputParameter("Ausgabeordner", 20)]
+    public string OutputDirectory = @"C:\Users\frich\Documents\QuantowerExport";
+
+    private readonly CloseTracker _tracker = new();
+    private readonly object _tradeGate = new();
+    private int _tradeCount;
+    private double _buyVolume;
+    private double _sellVolume;
+    private DateTime? _pendingElliottCloseUtc;
+    private double _pendingElliottClose;
+    private long _elliottVersionAtClose;
+
+    public ClosedStateExporter()
+    {
+        Name = "BTC Closed Exporter";
+        Description = "Schreibt geschlossene Staende von RJBO, Trend Counter und Elliott. Sendet keine Orders.";
+        SeparateWindow = false;
+        AddLineSeries("exporter_hidden", Color.Transparent, 0, LineStyle.Solid);
+    }
+
+    protected override void OnInit()
+    {
+        if (Symbol != null && Role() == ChartRole.Rjbo1m)
+            Symbol.NewLast += OnNewLast;
+    }
+
+    protected override void OnClear()
+    {
+        if (Symbol != null)
+            Symbol.NewLast -= OnNewLast;
+    }
+
+    public override void Dispose()
+    {
+        if (Symbol != null)
+            Symbol.NewLast -= OnNewLast;
+        base.Dispose();
+    }
+
+    protected override void OnUpdate(UpdateArgs args)
+    {
+        SetValue(0);
+        if (Count < 2 || HistoricalData is null)
+            return;
+
+        bool historical = args != null && args.Reason == UpdateReason.HistoricalBar;
+
+        DateTime latestOpen = DateTime.SpecifyKind(Time(0), DateTimeKind.Utc);
+        DateTime? closedOpen = _tracker.Observe(latestOpen);
+        if (closedOpen is null || historical)
+            return;
+
+        int closedOffset = FindOffset(closedOpen.Value);
+        if (closedOffset < 0)
+            return;
+
+        ChartRole role = Role();
+        if (role == ChartRole.Rjbo1m)
+            PublishRjbo(closedOpen.Value, closedOffset);
+        else if (role == ChartRole.Trend5m)
+            PublishTrend(closedOpen.Value, closedOffset);
+        else
+        {
+            _pendingElliottCloseUtc = closedOpen.Value;
+            _pendingElliottClose = Close(closedOffset);
+            _elliottVersionAtClose = ElliottSharedReader.Read(SymbolName(), PeriodName(), closedOpen.Value, Close(closedOffset)).Version;
+            return;
+        }
+
+        WriteRow(role, closedOpen.Value, Close(closedOffset));
+    }
+
+    public override void OnPaintChart(PaintChartEventArgs args)
+    {
+        base.OnPaintChart(args);
+        if (Role() != ChartRole.Elliott30m || _pendingElliottCloseUtc is null)
+            return;
+
+        ElliottSlice slice = ElliottSharedReader.Read(SymbolName(), PeriodName(), _pendingElliottCloseUtc.Value, _pendingElliottClose);
+        Hub.PublishElliott(slice);
+        DateTime closed = _pendingElliottCloseUtc.Value;
+        double close = _pendingElliottClose;
+        _pendingElliottCloseUtc = null;
+        WriteRow(ChartRole.Elliott30m, closed, close);
+    }
+
+    private void PublishRjbo(DateTime closedOpen, int closedOffset)
+    {
+        var slice = new RjboSlice
+        {
+            ClosedBarOpenUtc = closedOpen,
+            Close = Close(closedOffset)
+        };
+
+        lock (_tradeGate)
+        {
+            slice.TradeCount = _tradeCount;
+            slice.BuyVolume = _buyVolume;
+            slice.SellVolume = _sellVolume;
+            _tradeCount = 0;
+            _buyVolume = 0;
+            _sellVolume = 0;
+        }
+
+        Indicator? rjbo = ChartIndicatorFinder.FindRjbo(CurrentChart, SymbolName(), PeriodName());
+        if (rjbo is null)
+        {
+            slice.InstanceFound = false;
+            slice.MissingReason = "RJBO v5 wurde auf diesem Chart nicht gefunden.";
+        }
+        else
+        {
+            slice.InstanceFound = true;
+            slice.S1Score = rjbo.GetValue(closedOffset, 0);
+            slice.S2Score = rjbo.GetValue(closedOffset, 1);
+            slice.ZoneActive = rjbo.GetValue(closedOffset, 5);
+        }
+
+        Hub.PublishRjbo(slice);
+    }
+
+    private void PublishTrend(DateTime closedOpen, int closedOffset)
+    {
+        int closedIndex = (Count - 1) - closedOffset;
+        int closedCount = closedIndex + 1;
+        TrendSlice slice = TrendClosedState.Compute(
+            closedCount,
+            abs => new TDSequential.Engine.Bar(Open(OffsetOf(abs)), High(OffsetOf(abs)), Low(OffsetOf(abs)), Close(OffsetOf(abs))),
+            abs => DateTime.SpecifyKind(Time(OffsetOf(abs)), DateTimeKind.Utc),
+            abs => Close(OffsetOf(abs)));
+        slice.ClosedBarOpenUtc = closedOpen;
+        Hub.PublishTrend(slice);
+    }
+
+    private void WriteRow(ChartRole role, DateTime closedOpen, double close)
+    {
+        CombinedRow row = Hub.Build(role, closedOpen, close, SymbolName(), DateTime.UtcNow);
+        WriterFor().Append(row);
+    }
+
+    private JsonlWriter WriterFor()
+    {
+        string path = Path.Combine(OutputDirectory, "btc-closed.jsonl");
+        lock (Gate)
+        {
+            if (Writer is null || WriterPath != path)
+            {
+                Writer = new JsonlWriter(path);
+                WriterPath = path;
+            }
+            return Writer;
+        }
+    }
+
+    private void OnNewLast(Symbol symbol, Last last)
+    {
+        if (last is null)
+            return;
+        lock (_tradeGate)
+        {
+            _tradeCount++;
+            if (last.AggressorFlag == AggressorFlag.Buy)
+                _buyVolume += last.Size;
+            else if (last.AggressorFlag == AggressorFlag.Sell)
+                _sellVolume += last.Size;
+        }
+    }
+
+    private int FindOffset(DateTime closedOpenUtc)
+    {
+        for (int offset = 0; offset < Count; offset++)
+        {
+            DateTime open = DateTime.SpecifyKind(Time(offset), DateTimeKind.Utc);
+            if (open == closedOpenUtc)
+                return offset;
+        }
+        return -1;
+    }
+
+    private int OffsetOf(int absolute) => (Count - 1) - absolute;
+
+    private ChartRole Role() => RoleSetting switch
+    {
+        1 => ChartRole.Trend5m,
+        2 => ChartRole.Elliott30m,
+        _ => ChartRole.Rjbo1m
+    };
+
+    private string SymbolName() => Symbol?.Name ?? "";
+
+    private string PeriodName() => HistoricalData?.Aggregation?.ToString() ?? "";
+}
