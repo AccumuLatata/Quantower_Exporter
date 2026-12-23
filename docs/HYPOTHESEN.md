@@ -31,7 +31,7 @@ Elliott: `direction` ist die Richtung des Musters, nicht automatisch der überge
 Mit den heutigen Feldern prüfbar:
 
 - `rjbo.s1Score`, `rjbo.zoneActive`, `rjbo.delta`
-- `trend.close`, Setup, Countdown, Recycle, aktive TDST-Linien
+- `trend.close`, Setup, Countdown, Recycle, aktive TDST-Linien, aktive Risk-Linien
 - Elliott-Familie, Richtung, Phase, Status, Invalidierungspreis
 
 Noch nicht prüfbar:
@@ -39,7 +39,9 @@ Noch nicht prüfbar:
 - RJBO-Grenze oben oder unten
 - RJBO-Stufe S1 oder S2
 - ein frischer S2-Score
-- ein Risk-Preis nach dem Countdown-13-Balken. Die Engine hält die Risk-Linie 12 Balken. Der Export schreibt `riskPrice` nur auf dem Balken, der die 13 abschließt.
+- RJBO-Diagnose wie `OrderflowFeatureCount` und `DriftStatus`. Die steht im RJBO-Snapshot, nicht in dieser Datei.
+
+`activeRiskBuy` gilt nach Buy Countdown 13, `activeRiskSell` nach Sell Countdown 13, jeweils bis `EndBar`. `riskPrice` und `riskDirection` sind die zuletzt begonnene dieser beiden Linien.
 
 ## Gemeinsame Sperren
 
@@ -76,7 +78,7 @@ Ungültig danach:
 - Long: geschlossener 5m-Schluss unter `activeTdstSupport`, falls der Support noch aktiv ist. Oder geschlossene 1m-Kerze mit `zoneActive` 100, `s1Score` unter 25 und `delta` unter 0.
 - Short: geschlossener 5m-Schluss über `activeTdstResistance`, falls die Resistance noch aktiv ist. Oder geschlossene 1m-Kerze mit `zoneActive` 100, `s1Score` über 75 und `delta` über 0.
 
-`riskPrice` wird erst zur Invalidierung, wenn der Export die noch aktive Risk-Linie schreibt.
+Long wird ungültig, wenn ein geschlossener 5m-Schluss unter `activeRiskBuy` liegt, falls diese Linie aktiv ist. Short wird ungültig, wenn ein geschlossener 5m-Schluss über `activeRiskSell` liegt, falls diese Linie aktiv ist.
 
 Später zählen: Zahl der 5m-Setup-9 und Countdown-13, Anteil ohne 30m-Verbot, Anteil mit passendem 1m-RJBO binnen 1 bis 15 geschlossenen 1m-Kerzen, danach MFE und MAE bis zur Invalidierung.
 
@@ -167,11 +169,7 @@ Die bisherigen rund 82 Minuten Nachthandel reichen für keine dieser Zählungen.
 
 ## Export und Indikatoren
 
-Der Exporter muss aktualisiert werden. Die drei Handelsindikatoren müssen für die vier Hypothesen oben nicht geändert werden.
-
-Exporter, nötig bevor Risk als Invalidierung zählt:
-
-- Die noch aktive Risk-Linie schreiben, solange der geschlossene 5m-Balken zwischen `Bar` und `EndBar` liegt. Dasselbe Muster wie bei den TDST-Linien.
+Die drei Handelsindikatoren müssen für die vier Hypothesen oben nicht geändert werden. Der Exporter schreibt die aktive Risk-Linie. Grenze, Stufe oder S2 brauchen weiter eine RJBO-Änderung:
 
 Exporter, nötig bevor Grenze, Stufe oder S2 verwendet werden:
 

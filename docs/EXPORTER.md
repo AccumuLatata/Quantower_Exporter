@@ -28,7 +28,7 @@ Waehrend Quantower die Historie laedt, wird kein Live-Schluss geschrieben.
 
 **RJBO, 1m.** Der Exporter sucht die schon laufende Instanz `RJBO v5` auf demselben Chart und liest die Linien S1 Score, S2 Score und Zone Active des geschlossenen Balkens. Eine zweite RJBO-Instanz wird nicht gestartet, weil sie andere Einstellungen haette. Orderflow misst der Exporter selbst ueber `Symbol.NewLast`: Trade-Anzahl, Kaufvolumen, Verkaufsvolumen, Delta. Ohne Trade auf dem geschlossenen Balken ist die Zeile unvollstaendig.
 
-**Trend Counter, 5m.** TD Sequential legt den Stand nicht auf eine lesbare Linie. Der Exporter rechnet die geschlossenen 5m-Balken mit derselben Engine nach, Kopie von SPEC-1.0. Der laufende Balken bleibt draussen. Ausgegeben werden Setup, Countdown, Recycle, aktive TDST-Linien und Risk des geschlossenen Balkens.
+**Trend Counter, 5m.** TD Sequential legt den Stand nicht auf eine lesbare Linie. Der Exporter rechnet die geschlossenen 5m-Balken mit derselben Engine nach, Kopie von SPEC-1.0. Der laufende Balken bleibt draussen. Ausgegeben werden Setup, Countdown, Recycle und die aktiven TDST-Linien. Die Risk-Linie bleibt gesetzt, solange der geschlossene Balken zwischen ihrem Start und `EndBar` liegt. `riskPrice` und `riskDirection` sind die zuletzt begonnene aktive Risk-Linie. `activeRiskBuy` und `activeRiskSell` bleiben getrennt, falls beide Seiten noch aktiv sind.
 
 **Elliott, 30m.** Der Chart veroeffentlicht die gewaehlte Lesart in `SharedCounts`, aber erst beim Zeichnen. Nach einem 30m-Schluss wartet der Exporter auf weitere Zeichnungen, bis der Stand da ist. Findet der genaue Symbol- und Periodenschluessel nichts, nimmt er den veroeffentlichten 30m-Stand desselben Symbols.
 

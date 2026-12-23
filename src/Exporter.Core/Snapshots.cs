@@ -30,6 +30,9 @@ public sealed class TrendSlice
     public double? ActiveTdstSupport { get; set; }
     public double? ActiveTdstResistance { get; set; }
     public double? RiskPrice { get; set; }
+    public string? RiskDirection { get; set; }
+    public double? ActiveRiskBuy { get; set; }
+    public double? ActiveRiskSell { get; set; }
 }
 
 public sealed class ElliottSlice

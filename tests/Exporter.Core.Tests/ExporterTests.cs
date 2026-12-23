@@ -146,4 +146,86 @@ public class ExporterTests
         Assert.Equal(15, closed.Close);
         Assert.NotEqual(closed.Close, withForming.Close);
     }
+
+    [Fact]
+    public void Trend_closed_state_keeps_buy_risk_for_twelve_bars_after_countdown_13()
+    {
+        Bar[] bars = FallingBars(80);
+        var adapter = new SequentialHistoryAdapter();
+        adapter.Apply(bars.Length, i => bars[i]);
+
+        RiskMark? risk = adapter.Output.Risk.Find(line => line.Dir == Direction.Buy);
+        Assert.NotNull(risk);
+
+        TrendSlice onThirteen = Compute(bars, risk.Bar + 1);
+        TrendSlice stillActive = Compute(bars, risk.EndBar + 1);
+        TrendSlice expired = Compute(bars, risk.EndBar + 2);
+
+        Assert.Equal(risk.Price, onThirteen.RiskPrice);
+        Assert.Equal("Buy", onThirteen.RiskDirection);
+        Assert.Equal(risk.Price, onThirteen.ActiveRiskBuy);
+        Assert.Null(onThirteen.ActiveRiskSell);
+
+        Assert.Equal(risk.Price, stillActive.ActiveRiskBuy);
+        Assert.Equal(risk.Price, stillActive.RiskPrice);
+
+        Assert.Null(expired.ActiveRiskBuy);
+        Assert.Null(expired.RiskPrice);
+        Assert.Null(expired.RiskDirection);
+    }
+
+    [Fact]
+    public void Trend_closed_state_keeps_sell_risk_for_twelve_bars_after_countdown_13()
+    {
+        Bar[] bars = RisingBars(80);
+        var adapter = new SequentialHistoryAdapter();
+        adapter.Apply(bars.Length, i => bars[i]);
+
+        RiskMark? risk = adapter.Output.Risk.Find(line => line.Dir == Direction.Sell);
+        Assert.NotNull(risk);
+
+        TrendSlice stillActive = Compute(bars, risk.EndBar + 1);
+        TrendSlice expired = Compute(bars, risk.EndBar + 2);
+
+        Assert.Equal(risk.Price, stillActive.ActiveRiskSell);
+        Assert.Equal("Sell", stillActive.RiskDirection);
+        Assert.Null(expired.ActiveRiskSell);
+        Assert.Null(expired.RiskPrice);
+    }
+
+    private static TrendSlice Compute(Bar[] bars, int closedCount)
+    {
+        return TrendClosedState.Compute(
+            closedCount,
+            i => bars[i],
+            i => new DateTime(2026, 12, 22, 20, 0, 0, DateTimeKind.Utc).AddMinutes(5 * i),
+            i => bars[i].Close);
+    }
+
+    private static Bar[] FallingBars(int count)
+    {
+        var bars = new Bar[count];
+        for (int i = 0; i < count; i++)
+        {
+            // A rise first, so the later decline can print the bearish flip that unlocks the buy setup.
+            double close = i < 12 ? 100 + i : 111 - (i - 12);
+            bars[i] = i < 12
+                ? new Bar(close - 0.4, close + 0.5, close - 0.5, close)
+                : new Bar(close + 0.3, close + 0.4, close - 0.2, close);
+        }
+        return bars;
+    }
+
+    private static Bar[] RisingBars(int count)
+    {
+        var bars = new Bar[count];
+        for (int i = 0; i < count; i++)
+        {
+            double close = i < 12 ? 200 - i : 189 + (i - 12);
+            bars[i] = i < 12
+                ? new Bar(close + 0.4, close + 0.5, close - 0.5, close)
+                : new Bar(close - 0.3, close + 0.2, close - 0.4, close);
+        }
+        return bars;
+    }
 }
