@@ -42,3 +42,5 @@ Quantower vollstaendig beenden und neu starten. Den Indikator nicht unter Custom
 Die Ausgabe liegt unter `C:\Users\frich\Documents\QuantowerExport\btc-closed.jsonl`.
 
 Der genaue Plan steht in [docs/EXPORTER.md](docs/EXPORTER.md).
+
+Die korrigierten Forschungshypothesen stehen in [docs/HYPOTHESEN.md](docs/HYPOTHESEN.md). Sie sind keine Handelsregeln.
