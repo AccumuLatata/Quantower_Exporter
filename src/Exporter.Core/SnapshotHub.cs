@@ -22,6 +22,14 @@ public sealed class SnapshotHub
         lock (_gate) _elliott = slice;
     }
 
+    public bool HasPublishedElliott
+    {
+        get
+        {
+            lock (_gate) return _elliott is { Published: true };
+        }
+    }
+
     public CombinedRow Build(ChartRole trigger, DateTime triggerClosedBarOpenUtc, double triggerClose, string symbol, DateTime writtenUtc)
     {
         lock (_gate)

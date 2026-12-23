@@ -24,7 +24,7 @@ public sealed class ClosedStateExporter : Indicator
     private double _sellVolume;
     private DateTime? _pendingElliottCloseUtc;
     private double _pendingElliottClose;
-    private long _elliottVersionAtClose;
+    private int _elliottPaintAttempts;
 
     public ClosedStateExporter()
     {
@@ -82,7 +82,7 @@ public sealed class ClosedStateExporter : Indicator
         {
             _pendingElliottCloseUtc = closedOpen.Value;
             _pendingElliottClose = Close(closedOffset);
-            _elliottVersionAtClose = ElliottSharedReader.Read(SymbolName(), PeriodName(), closedOpen.Value, Close(closedOffset)).Version;
+            _elliottPaintAttempts = 0;
             return;
         }
 
@@ -92,10 +92,26 @@ public sealed class ClosedStateExporter : Indicator
     public override void OnPaintChart(PaintChartEventArgs args)
     {
         base.OnPaintChart(args);
-        if (!TryChartRole(out ChartRole role) || role != ChartRole.Elliott30m || _pendingElliottCloseUtc is null)
+        if (!TryChartRole(out ChartRole role) || role != ChartRole.Elliott30m)
             return;
 
+        if (_pendingElliottCloseUtc is null)
+        {
+            if (Hub.HasPublishedElliott || Count < 2)
+                return;
+
+            DateTime closedOpen = DateTime.SpecifyKind(Time(1), DateTimeKind.Utc);
+            ElliottSlice current = ElliottSharedReader.Read(SymbolName(), PeriodName(), closedOpen, Close(1));
+            if (current.Published)
+                Hub.PublishElliott(current);
+            return;
+        }
+
         ElliottSlice slice = ElliottSharedReader.Read(SymbolName(), PeriodName(), _pendingElliottCloseUtc.Value, _pendingElliottClose);
+        _elliottPaintAttempts++;
+        if (!slice.Published && _elliottPaintAttempts < 40)
+            return;
+
         Hub.PublishElliott(slice);
         DateTime closed = _pendingElliottCloseUtc.Value;
         double close = _pendingElliottClose;

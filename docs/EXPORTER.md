@@ -30,7 +30,7 @@ Waehrend Quantower die Historie laedt, wird kein Live-Schluss geschrieben.
 
 **Trend Counter, 5m.** TD Sequential legt den Stand nicht auf eine lesbare Linie. Der Exporter rechnet die geschlossenen 5m-Balken mit derselben Engine nach, Kopie von SPEC-1.0. Der laufende Balken bleibt draussen. Ausgegeben werden Setup, Countdown, Recycle, aktive TDST-Linien und Risk des geschlossenen Balkens.
 
-**Elliott, 30m.** Der Chart veroeffentlicht die gewaehlte Lesart in `SharedCounts`, aber erst beim Zeichnen. Nach einem 30m-Schluss wartet der Exporter auf das naechste Zeichnen, liest die gewaehlte Lesart inklusive Invalidierungspreis und schreibt dann die Zeile.
+**Elliott, 30m.** Der Chart veroeffentlicht die gewaehlte Lesart in `SharedCounts`, aber erst beim Zeichnen. Nach einem 30m-Schluss wartet der Exporter auf weitere Zeichnungen, bis der Stand da ist. Findet der genaue Symbol- und Periodenschluessel nichts, nimmt er den veroeffentlichten 30m-Stand desselben Symbols.
 
 ## Frische
 

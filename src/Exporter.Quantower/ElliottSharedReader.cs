@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Reflection;
 using Exporter.Core;
 
@@ -13,8 +14,7 @@ internal static class ElliottSharedReader
             Close = close
         };
 
-        Assembly? core = AppDomain.CurrentDomain.GetAssemblies()
-            .FirstOrDefault(assembly => assembly.GetName().Name == "ElliottWave.Core");
+        Assembly? core = FindCore();
         if (core is null)
         {
             slice.MissingReason = "ElliottWave.Core ist in diesem Prozess nicht geladen.";
@@ -25,8 +25,10 @@ internal static class ElliottSharedReader
         MethodInfo? read = sharedCounts?.GetMethod("Read", BindingFlags.Public | BindingFlags.Static);
         object? shared = read?.Invoke(null, [symbol, period]);
         if (shared is null)
+            shared = FindPublished(sharedCounts, symbol, period);
+        if (shared is null)
         {
-            slice.MissingReason = "Kein veroeffentlichter Elliott-Stand fuer dieses Symbol und diese Periode.";
+            slice.MissingReason = MissingReason(sharedCounts, symbol, period);
             return slice;
         }
 
@@ -55,6 +57,59 @@ internal static class ElliottSharedReader
             slice.InvalidationPrice = price;
         return slice;
     }
+
+    private static Assembly? FindCore()
+    {
+        Assembly[] loaded = AppDomain.CurrentDomain.GetAssemblies()
+            .Where(assembly => assembly.GetName().Name == "ElliottWave.Core")
+            .ToArray();
+        foreach (Assembly assembly in loaded)
+        {
+            Type? sharedCounts = assembly.GetType("ElliottWave.SharedCounts");
+            MethodInfo? published = sharedCounts?.GetMethod("PublishedCounts", BindingFlags.Public | BindingFlags.Static);
+            if (published?.Invoke(null, null) is IEnumerable items && items.Cast<object>().Any())
+                return assembly;
+        }
+
+        return loaded.FirstOrDefault();
+    }
+
+    private static object? FindPublished(Type? sharedCounts, string symbol, string period)
+    {
+        MethodInfo? published = sharedCounts?.GetMethod("PublishedCounts", BindingFlags.Public | BindingFlags.Static);
+        if (published?.Invoke(null, null) is not IEnumerable items)
+            return null;
+
+        object[] counts = items.Cast<object>().ToArray();
+        object? sameChart = counts.FirstOrDefault(item =>
+            ElliottLookup.SameSymbol(Text(item, "Symbol"), symbol)
+            && (string.Equals(Text(item, "Period"), period, StringComparison.Ordinal)
+                || ElliottLookup.LooksLikeThirtyMinutes(Text(item, "Period"))));
+        if (sameChart is not null)
+            return sameChart;
+
+        object[] sameSymbol = counts.Where(item => ElliottLookup.SameSymbol(Text(item, "Symbol"), symbol)).ToArray();
+        if (sameSymbol.Length == 1)
+            return sameSymbol[0];
+
+        return counts.Length == 1 ? counts[0] : null;
+    }
+
+    private static string MissingReason(Type? sharedCounts, string symbol, string period)
+    {
+        MethodInfo? published = sharedCounts?.GetMethod("Published", BindingFlags.Public | BindingFlags.Static);
+        string available = "";
+        if (published?.Invoke(null, null) is IEnumerable items)
+            available = string.Join(", ", items.Cast<object>().Select(item => item?.ToString()).Where(text => !string.IsNullOrWhiteSpace(text)));
+
+        if (string.IsNullOrWhiteSpace(available))
+            return "Kein veroeffentlichter Elliott-Stand. Gesucht: " + symbol + " " + period + ".";
+
+        return "Kein veroeffentlichter Elliott-Stand fuer " + symbol + " " + period + ". Vorhanden: " + available + ".";
+    }
+
+    private static string Text(object item, string property) =>
+        item.GetType().GetProperty(property)?.GetValue(item)?.ToString() ?? "";
 
     private static object? Choose(object? counts, string? latticeId, object? slot)
     {

@@ -67,6 +67,14 @@ public class ExporterTests
     }
 
     [Fact]
+    public void Elliott_lookup_treats_btc_symbol_spellings_as_the_same_chart()
+    {
+        Assert.True(ElliottLookup.SameSymbol("BTC/USDT", "BTCUSDT"));
+        Assert.True(ElliottLookup.LooksLikeThirtyMinutes("Time - 30 Minutes"));
+        Assert.False(ElliottLookup.LooksLikeThirtyMinutes("Time - 5 Minutes"));
+    }
+
+    [Fact]
     public void Chart_timeframe_selects_the_exporter_role()
     {
         Assert.True(ChartRoleInfo.TryFromBarSpacing(TimeSpan.FromMinutes(1), out ChartRole one));
