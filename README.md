@@ -23,7 +23,7 @@ Get-ChildItem -Path C:\Quantower -Recurse -Filter TradingPlatform.BusinessLayer.
   Select-Object FullName, Length, LastWriteTime
 ```
 
-Dann bauen. `QuantowerBin` ist der `bin`-Ordner der gefundenen Datei. Ohne `-p:QuantowerBin` sucht der Build selbst unter `C:\Quantower\TradingPlatform\*\bin`:
+Dann bauen. Ohne `-p:QuantowerBin` sucht der Build selbst unter `C:\Quantower\TradingPlatform\*\bin` und nimmt die Datei, wenn genau eine gefunden wird. Liegen mehrere Versionen mit dieser DLL, `QuantowerBin` auf den `bin`-Ordner der gewollten Datei setzen:
 
 ```powershell
 dotnet build src\Exporter.Quantower\Exporter.Quantower.csproj -c Release -p:QuantowerBin="C:\Quantower\TradingPlatform\v1.147.14\bin"

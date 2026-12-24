@@ -16,10 +16,10 @@
   </ItemGroup>
 
   <PropertyGroup>
-    <_FoundQuantowerApi>@(_QuantowerApiCandidate->Last())</_FoundQuantowerApi>
+    <_FoundQuantowerApi>@(_QuantowerApiCandidate)</_FoundQuantowerApi>
     <QuantowerDll Condition="'$(QuantowerDll)' == '' AND '$(QuantowerBin)' != ''">$([System.IO.Path]::Combine('$(QuantowerBin)', 'TradingPlatform.BusinessLayer.dll'))</QuantowerDll>
-    <QuantowerDll Condition="'$(QuantowerDll)' != '' AND !Exists('$(QuantowerDll)') AND '$(_FoundQuantowerApi)' != ''">$(_FoundQuantowerApi)</QuantowerDll>
-    <QuantowerDll Condition="'$(QuantowerDll)' == '' AND '$(_FoundQuantowerApi)' != ''">$(_FoundQuantowerApi)</QuantowerDll>
+    <QuantowerDll Condition="'$(QuantowerDll)' != '' AND !Exists('$(QuantowerDll)') AND '$(_FoundQuantowerApi)' != '' AND !$(_FoundQuantowerApi.Contains(';')) AND !$(_FoundQuantowerApi.StartsWith('@'))">$(_FoundQuantowerApi)</QuantowerDll>
+    <QuantowerDll Condition="'$(QuantowerDll)' == '' AND '$(_FoundQuantowerApi)' != '' AND !$(_FoundQuantowerApi.Contains(';')) AND !$(_FoundQuantowerApi.StartsWith('@'))">$(_FoundQuantowerApi)</QuantowerDll>
     <QuantowerAvailable Condition="'$(QuantowerDll)' != '' AND Exists('$(QuantowerDll)')">true</QuantowerAvailable>
   </PropertyGroup>
 
