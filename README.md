@@ -44,3 +44,5 @@ Die Ausgabe liegt unter `C:\Users\frich\Documents\QuantowerExport\btc-closed.jso
 Der genaue Plan steht in [docs/EXPORTER.md](docs/EXPORTER.md).
 
 Die korrigierten Forschungshypothesen stehen in [docs/HYPOTHESEN.md](docs/HYPOTHESEN.md). Sie sind keine Handelsregeln.
+
+Der Plan, RJBO2 in diese Forschung zu übernehmen, steht in [docs/RJBO2-PLAN.md](docs/RJBO2-PLAN.md). Die neuen Leseregeln darin sind noch nicht eingefroren.
