@@ -258,6 +258,10 @@ Die bisherigen Maßstäbe bleiben: mehrere Tage mit Europa- und US-Session. Eine
 - `docs/HYPOTHESEN.md` bleibt die eingefrorene Lesart der alten Stichprobe.
 - RJBO2-Schwellen, BTC-Anker und ApproachTicks bleiben, bis eine eigene Messung nach dem Einfrieren etwas anderes trägt. Eine solche Änderung gilt dann für eine spätere Stichprobe.
 
-## 12. Nächster Auftrag
+## 12. Stand des Exporters
 
-Der nächste Bauschritt ist der Linienvertrag in RJBO2 und danach der Exporter. Der Plan in Abschnitt 8 wird erst eingefroren, wenn eine Live-Zeile Decision, Phase, Boundary und EvidenceQuality so zeigt wie das RJBO2-Fenster.
+Der Exporter erkennt den Linienvertrag am Namen. RJBO2-Werte landen nicht mehr in `s1Score`, `s2Score` und `zoneActive`. Solange RJBO2 die Linien 7 bis 11 nicht veröffentlicht, bleibt eine RJBO2-Zeile unvollständig. Der alte RJBO-Vertrag bleibt lesbar, falls dieser Indikator noch auf dem Chart liegt.
+
+## 13. Nächster Auftrag
+
+Der nächste Bauschritt ist der Linienvertrag in RJBO2: Linien 7 bis 11 mit den Namen aus Abschnitt 7.1. Der Plan in Abschnitt 8 wird erst eingefroren, wenn eine Live-Zeile Decision, Phase, Boundary und EvidenceQuality so zeigt wie das RJBO2-Fenster.

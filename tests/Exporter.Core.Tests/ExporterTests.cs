@@ -29,6 +29,7 @@ public class ExporterTests
         {
             ClosedBarOpenUtc = t0,
             InstanceFound = true,
+            ContractReady = true,
             TradeCount = 4,
             S1Score = 61
         });
@@ -57,7 +58,7 @@ public class ExporterTests
     {
         var hub = new SnapshotHub();
         var t0 = new DateTime(2026, 12, 22, 20, 0, 0, DateTimeKind.Utc);
-        hub.PublishRjbo(new RjboSlice { ClosedBarOpenUtc = t0, InstanceFound = true, TradeCount = 0 });
+        hub.PublishRjbo(new RjboSlice { ClosedBarOpenUtc = t0, InstanceFound = true, ContractReady = true, TradeCount = 0 });
         hub.PublishTrend(new TrendSlice { ClosedBarOpenUtc = t0 });
         hub.PublishElliott(new ElliottSlice { ClosedBarOpenUtc = t0, Published = true });
 
@@ -93,6 +94,89 @@ public class ExporterTests
         Assert.False(SnapshotHub.IsStale(open, ChartRole.Elliott30m, open.AddMinutes(60)));
         Assert.True(SnapshotHub.IsStale(open, ChartRole.Elliott30m, open.AddMinutes(60).AddSeconds(1)));
         Assert.True(SnapshotHub.IsStale(open, ChartRole.Rjbo1m, open.AddMinutes(3)));
+    }
+
+    [Fact]
+    public void Legacy_rjbo_lines_keep_the_old_score_fields()
+    {
+        var slice = new RjboSlice();
+        RjboContract.Apply(slice, ["S1 Score", "S2 Score", "High Threshold", "Low Threshold", "Mid", "Zone Active"], line => line switch
+        {
+            0 => 61,
+            1 => 55,
+            5 => 100,
+            _ => 0
+        });
+
+        Assert.Equal(RjboContract.Legacy, slice.Contract);
+        Assert.True(slice.ContractReady);
+        Assert.Equal(61, slice.S1Score);
+        Assert.Equal(100, slice.ZoneActive);
+        Assert.Null(slice.BreakoutScore);
+    }
+
+    [Fact]
+    public void Current_rjbo2_lines_are_not_stored_as_the_old_score()
+    {
+        var slice = new RjboSlice();
+        RjboContract.Apply(slice, ["Decision Confidence", "Diagnostic Score", "High Threshold", "Low Threshold", "Mid", "Phase Active", "Breakout Score"], line => line switch
+        {
+            0 => 40,
+            1 => 72,
+            5 => 100,
+            6 => 68,
+            _ => null
+        });
+
+        Assert.Equal(RjboContract.Rjbo2, slice.Contract);
+        Assert.False(slice.ContractReady);
+        Assert.Null(slice.S1Score);
+        Assert.Null(slice.ZoneActive);
+        Assert.Equal(40, slice.Confidence);
+        Assert.Equal(68, slice.BreakoutScore);
+        Assert.Contains("Linien 7 bis 11", slice.MissingReason);
+    }
+
+    [Fact]
+    public void Rjbo2_decision_lines_decode_boundary_and_evidence()
+    {
+        var slice = new RjboSlice();
+        RjboContract.Apply(slice, Rjbo2Names(), line => line switch
+        {
+            0 => 70,
+            1 => 44,
+            5 => 100,
+            6 => 28,
+            7 => 1,
+            8 => 1,
+            9 => 2,
+            10 => 1,
+            11 => 2,
+            _ => null
+        });
+
+        Assert.True(slice.ContractReady);
+        Assert.Equal("Rotation", slice.Decision);
+        Assert.Equal("Approach", slice.Phase);
+        Assert.Equal("Lower", slice.Boundary);
+        Assert.Equal("ROT", slice.DecisionMarker);
+        Assert.Equal("Full", slice.EvidenceQuality);
+    }
+
+    [Fact]
+    public void Hub_marks_rjbo2_incomplete_until_the_decision_lines_exist()
+    {
+        var hub = new SnapshotHub();
+        var t0 = new DateTime(2026, 12, 22, 20, 0, 0, DateTimeKind.Utc);
+        var slice = new RjboSlice { ClosedBarOpenUtc = t0, InstanceFound = true, TradeCount = 3 };
+        RjboContract.Apply(slice, ["Decision Confidence", "Diagnostic Score", "High Threshold", "Low Threshold", "Mid", "Phase Active", "Breakout Score"], line => 50);
+        hub.PublishRjbo(slice);
+        hub.PublishTrend(new TrendSlice { ClosedBarOpenUtc = t0 });
+        hub.PublishElliott(new ElliottSlice { ClosedBarOpenUtc = t0, Published = true });
+
+        CombinedRow row = hub.Build(ChartRole.Rjbo1m, t0, 100, "BTCUSDT_SWAP", t0.AddMinutes(1));
+        Assert.False(row.Complete);
+        Assert.False(row.Rjbo!.ContractReady);
     }
 
     [Fact]
@@ -192,6 +276,12 @@ public class ExporterTests
         Assert.Null(expired.ActiveRiskSell);
         Assert.Null(expired.RiskPrice);
     }
+
+    private static string[] Rjbo2Names() =>
+    [
+        "Decision Confidence", "Diagnostic Score", "High Threshold", "Low Threshold", "Mid", "Phase Active", "Breakout Score",
+        "Decision", "Phase", "Boundary", "Decision Marker", "Evidence Quality"
+    ];
 
     private static TrendSlice Compute(Bar[] bars, int closedCount)
     {

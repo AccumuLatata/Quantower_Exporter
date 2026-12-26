@@ -49,7 +49,7 @@ public sealed class SnapshotHub
             row.RjboStale = IsStale(_rjbo?.ClosedBarOpenUtc, ChartRole.Rjbo1m, writtenUtc);
             row.TrendStale = IsStale(_trend?.ClosedBarOpenUtc, ChartRole.Trend5m, writtenUtc);
             row.ElliottStale = IsStale(_elliott?.ClosedBarOpenUtc, ChartRole.Elliott30m, writtenUtc);
-            row.Complete = _rjbo is { InstanceFound: true, HasOrderflow: true }
+            row.Complete = _rjbo is { InstanceFound: true, HasOrderflow: true, ContractReady: true }
                 && _trend is not null
                 && _elliott is { Published: true }
                 && !row.RjboStale

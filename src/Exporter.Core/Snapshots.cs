@@ -4,9 +4,20 @@ public sealed class RjboSlice
 {
     public DateTime ClosedBarOpenUtc { get; set; }
     public double Close { get; set; }
-    public double S1Score { get; set; }
-    public double S2Score { get; set; }
-    public double ZoneActive { get; set; }
+    public string? Contract { get; set; }
+    public bool ContractReady { get; set; }
+    public double? S1Score { get; set; }
+    public double? S2Score { get; set; }
+    public double? ZoneActive { get; set; }
+    public double? Confidence { get; set; }
+    public double? DiagnosticScore { get; set; }
+    public double? PhaseActive { get; set; }
+    public double? BreakoutScore { get; set; }
+    public string? Decision { get; set; }
+    public string? Phase { get; set; }
+    public string? Boundary { get; set; }
+    public string? DecisionMarker { get; set; }
+    public string? EvidenceQuality { get; set; }
     public bool InstanceFound { get; set; }
     public int TradeCount { get; set; }
     public double BuyVolume { get; set; }

@@ -146,9 +146,7 @@ public sealed class ClosedStateExporter : Indicator
         else
         {
             slice.InstanceFound = true;
-            slice.S1Score = rjbo.GetValue(closedOffset, 0);
-            slice.S2Score = rjbo.GetValue(closedOffset, 1);
-            slice.ZoneActive = rjbo.GetValue(closedOffset, 5);
+            RjboContract.Apply(slice, ReadLineNames(rjbo), line => ReadLine(rjbo, closedOffset, line));
         }
 
         Hub.PublishRjbo(slice);
@@ -244,4 +242,60 @@ public sealed class ClosedStateExporter : Indicator
     private string SymbolName() => Symbol?.Name ?? "";
 
     private string PeriodName() => HistoricalData?.Aggregation?.ToString() ?? "";
+
+    private static string[] ReadLineNames(Indicator indicator)
+    {
+        object? series = ReadMember(indicator, "LinesSeries") ?? ReadMember(indicator, "Lines");
+        if (series is not System.Collections.IEnumerable items)
+            return [];
+
+        var names = new List<string>();
+        foreach (object? item in items)
+        {
+            if (item is null)
+            {
+                names.Add("");
+            }
+            else
+            {
+                names.Add(ReadMember(item, "Name") as string ?? "");
+            }
+
+            if (names.Count > 32)
+                break;
+        }
+
+        return names.ToArray();
+    }
+
+    private static double? ReadLine(Indicator indicator, int offset, int line)
+    {
+        try
+        {
+            double value = indicator.GetValue(offset, line);
+            if (double.IsNaN(value) || double.IsInfinity(value))
+                return null;
+            return value;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private static object? ReadMember(object target, string name)
+    {
+        const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic;
+        try
+        {
+            var property = target.GetType().GetProperty(name, flags);
+            if (property is not null && property.GetIndexParameters().Length == 0)
+                return property.GetValue(target);
+            return target.GetType().GetField(name, flags)?.GetValue(target);
+        }
+        catch
+        {
+            return null;
+        }
+    }
 }
