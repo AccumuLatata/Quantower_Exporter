@@ -28,6 +28,8 @@ Waehrend Quantower die Historie laedt, wird kein Live-Schluss geschrieben.
 
 **RJBO, 1m.** Der Exporter sucht die schon laufende Instanz `RJBO v5` auf demselben Chart. Eine zweite RJBO-Instanz wird nicht gestartet, weil sie andere Einstellungen haette. Der Linienname entscheidet den Vertrag.
 
+`RJBO v5` schreibt die Linien des geschlossenen Balkens erst in seinem eigenen `NewBar`. Liegt der Exporter in der Aufrufreihenfolge davor, waere ein sofortiges `GetValue` der vorige Balken. Deshalb haelt der 1m-Exporter Schluss, Trade-Anzahl, Kaufvolumen und Verkaufsvolumen beim Balkenschluss fest und schreibt die Zeile erst, wenn `_lastProcessedBarTime` (sonst `_lastLiveBarTime`) den geschlossenen Open traegt. Fehlt das Feld, wie beim alten RJBO, wartet er auf den naechsten Tick oder eine Zeichnung. Eine Zeile bleibt nicht liegen: spaetestens nach 40 solchen Versuchen oder beim naechsten 1m-Schluss wird sie geschrieben. Fehlt `RJBO v5` auf dem Chart, wird sofort mit dem bestehenden Fehlgrund geschrieben. Die Reihenfolge der Indikatoren auf dem Chart spielt keine Rolle.
+
 Alter RJBO, `contract` `rjbo-v5`: Linie 0 `S1 Score`, Linie 1 `S2 Score`, Linie 5 `Zone Active`. Geschrieben werden `s1Score`, `s2Score` und `zoneActive`.
 
 RJBO2, `contract` `rjbo2`: Linie 0 `Decision Confidence`, Linie 1 `Diagnostic Score`, Linie 5 `Phase Active`, Linie 6 `Breakout Score`. Geschrieben werden `confidence`, `diagnosticScore`, `phaseActive` und `breakoutScore`. `s1Score`, `s2Score` und `zoneActive` bleiben leer.

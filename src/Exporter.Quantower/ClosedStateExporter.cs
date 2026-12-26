@@ -18,6 +18,7 @@ public sealed class ClosedStateExporter : Indicator
     public string OutputDirectory = @"C:\Users\frich\Documents\QuantowerExport";
 
     private readonly CloseTracker _tracker = new();
+    private readonly RjboCloseGate _rjboGate = new();
     private readonly object _tradeGate = new();
     private int _tradeCount;
     private double _buyVolume;
@@ -44,6 +45,13 @@ public sealed class ClosedStateExporter : Indicator
     protected override void OnClear()
     {
         UnhookTrades();
+        _rjboGate.Reset();
+        lock (_tradeGate)
+        {
+            _tradeCount = 0;
+            _buyVolume = 0;
+            _sellVolume = 0;
+        }
     }
 
     public override void Dispose()
@@ -67,32 +75,59 @@ public sealed class ClosedStateExporter : Indicator
 
         DateTime latestOpen = DateTime.SpecifyKind(Time(0), DateTimeKind.Utc);
         DateTime? closedOpen = _tracker.Observe(latestOpen);
-        if (closedOpen is null || historical)
-            return;
-
-        int closedOffset = FindOffset(closedOpen.Value);
-        if (closedOffset < 0)
+        if (historical)
             return;
 
         if (role == ChartRole.Rjbo1m)
-            PublishRjbo(closedOpen.Value, closedOffset);
-        else if (role == ChartRole.Trend5m)
-            PublishTrend(closedOpen.Value, closedOffset);
+        {
+            if (closedOpen is DateTime closed)
+            {
+                int closedOffset = FindOffset(closed);
+                if (closedOffset < 0)
+                    return;
+
+                RjboCloseGate.ClosedBar frozen = CaptureClosedBar(closed, Close(closedOffset));
+                foreach (RjboCloseGate.ClosedBar due in _rjboGate.OnClosedBar(frozen, ProbeRjbo()))
+                    PublishRjbo(due);
+            }
+            else
+                TryFlushPendingRjbo();
+            return;
+        }
+
+        if (closedOpen is null)
+            return;
+
+        int offset = FindOffset(closedOpen.Value);
+        if (offset < 0)
+            return;
+
+        if (role == ChartRole.Trend5m)
+            PublishTrend(closedOpen.Value, offset);
         else
         {
             _pendingElliottCloseUtc = closedOpen.Value;
-            _pendingElliottClose = Close(closedOffset);
+            _pendingElliottClose = Close(offset);
             _elliottPaintAttempts = 0;
             return;
         }
 
-        WriteRow(role, closedOpen.Value, Close(closedOffset));
+        WriteRow(role, closedOpen.Value, Close(offset));
     }
 
     public override void OnPaintChart(PaintChartEventArgs args)
     {
         base.OnPaintChart(args);
-        if (!TryChartRole(out ChartRole role) || role != ChartRole.Elliott30m)
+        if (!TryChartRole(out ChartRole role))
+            return;
+
+        if (role == ChartRole.Rjbo1m)
+        {
+            TryFlushPendingRjbo();
+            return;
+        }
+
+        if (role != ChartRole.Elliott30m)
             return;
 
         if (_pendingElliottCloseUtc is null)
@@ -119,23 +154,51 @@ public sealed class ClosedStateExporter : Indicator
         WriteRow(ChartRole.Elliott30m, closed, close);
     }
 
-    private void PublishRjbo(DateTime closedOpen, int closedOffset)
+    private void TryFlushPendingRjbo()
     {
-        var slice = new RjboSlice
-        {
-            ClosedBarOpenUtc = closedOpen,
-            Close = Close(closedOffset)
-        };
+        if (!_rjboGate.HasPending)
+            return;
+        if (_rjboGate.TryFlush(ProbeRjbo(), out RjboCloseGate.ClosedBar closed))
+            PublishRjbo(closed);
+    }
 
+    private RjboCloseGate.Readiness ProbeRjbo()
+    {
+        Indicator? rjbo = ChartIndicatorFinder.FindRjbo(CurrentChart, SymbolName(), PeriodName());
+        if (rjbo is null)
+            return RjboCloseGate.Readiness.NotFound;
+        if (!RjboProcessedBar.TryRead(rjbo, out DateTime processed))
+            return RjboCloseGate.Readiness.Legacy;
+        return RjboCloseGate.Readiness.Processed(processed);
+    }
+
+    private RjboCloseGate.ClosedBar CaptureClosedBar(DateTime closedOpen, double close)
+    {
         lock (_tradeGate)
         {
-            slice.TradeCount = _tradeCount;
-            slice.BuyVolume = _buyVolume;
-            slice.SellVolume = _sellVolume;
+            var frozen = new RjboCloseGate.ClosedBar(
+                closedOpen,
+                close,
+                _tradeCount,
+                _buyVolume,
+                _sellVolume);
             _tradeCount = 0;
             _buyVolume = 0;
             _sellVolume = 0;
+            return frozen;
         }
+    }
+
+    private void PublishRjbo(RjboCloseGate.ClosedBar closed)
+    {
+        var slice = new RjboSlice
+        {
+            ClosedBarOpenUtc = closed.ClosedOpenUtc,
+            Close = closed.Close,
+            TradeCount = closed.TradeCount,
+            BuyVolume = closed.BuyVolume,
+            SellVolume = closed.SellVolume
+        };
 
         Indicator? rjbo = ChartIndicatorFinder.FindRjbo(CurrentChart, SymbolName(), PeriodName());
         if (rjbo is null)
@@ -146,10 +209,15 @@ public sealed class ClosedStateExporter : Indicator
         else
         {
             slice.InstanceFound = true;
-            RjboContract.Apply(slice, ReadLineNames(rjbo), line => ReadLine(rjbo, closedOffset, line));
+            int offset = FindOffset(closed.ClosedOpenUtc);
+            if (offset < 0)
+                slice.MissingReason = "Geschlossener Balken ist in der Historie nicht mehr zu finden.";
+            else
+                RjboContract.Apply(slice, ReadLineNames(rjbo), line => ReadLine(rjbo, offset, line));
         }
 
         Hub.PublishRjbo(slice);
+        WriteRow(ChartRole.Rjbo1m, closed.ClosedOpenUtc, closed.Close);
     }
 
     private void PublishTrend(DateTime closedOpen, int closedOffset)
