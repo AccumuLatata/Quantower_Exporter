@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using Exporter.Core;
 using Xunit;
 
@@ -217,6 +218,43 @@ public class RjboCloseGateTests
         var closed = Bar(T);
         Assert.False(RjboCloseGate.IsReady(closed, RjboCloseGate.Readiness.Legacy, atCloseEvent: true));
         Assert.True(RjboCloseGate.IsReady(closed, RjboCloseGate.Readiness.Legacy, atCloseEvent: false));
+    }
+
+    [Fact]
+    public void Concurrent_TryFlush_claims_the_pending_bar_exactly_once()
+    {
+        var closed = Bar(T, close: 49148.2, trades: 8, buy: 2, sell: 1);
+        var ready = RjboCloseGate.Readiness.Processed(T);
+
+        for (int round = 0; round < 100; round++)
+        {
+            var gate = new RjboCloseGate();
+            Assert.Empty(gate.OnClosedBar(closed, RjboCloseGate.Readiness.Processed(TMinus1)));
+
+            const int callers = 16;
+            var start = new Barrier(callers);
+            var claimed = new ConcurrentBag<RjboCloseGate.ClosedBar>();
+            var threads = new Thread[callers];
+            for (int i = 0; i < callers; i++)
+            {
+                threads[i] = new Thread(() =>
+                {
+                    start.SignalAndWait();
+                    if (gate.TryFlush(ready, out RjboCloseGate.ClosedBar flushed))
+                        claimed.Add(flushed);
+                });
+                threads[i].IsBackground = true;
+                threads[i].Start();
+            }
+
+            foreach (Thread thread in threads)
+                thread.Join();
+
+            Assert.Single(claimed);
+            Assert.Equal(closed, claimed.Single());
+            Assert.False(gate.HasPending);
+            Assert.Equal(0, gate.Attempts);
+        }
     }
 
     [Fact]

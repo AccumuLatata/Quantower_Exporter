@@ -38,19 +38,32 @@ public sealed class RjboCloseGate
         };
     }
 
+    private readonly object _gate = new();
     private ClosedBar? _pending;
     private int _attempts;
 
-    public bool HasPending => _pending is not null;
+    public bool HasPending
+    {
+        get { lock (_gate) return _pending is not null; }
+    }
 
-    public ClosedBar? Pending => _pending;
+    public ClosedBar? Pending
+    {
+        get { lock (_gate) return _pending; }
+    }
 
-    public int Attempts => _attempts;
+    public int Attempts
+    {
+        get { lock (_gate) return _attempts; }
+    }
 
     public void Reset()
     {
-        _pending = null;
-        _attempts = 0;
+        lock (_gate)
+        {
+            _pending = null;
+            _attempts = 0;
+        }
     }
 
     /// <summary>
@@ -60,46 +73,54 @@ public sealed class RjboCloseGate
     /// </summary>
     public IReadOnlyList<ClosedBar> OnClosedBar(ClosedBar closed, Readiness readiness)
     {
-        var due = new List<ClosedBar>(2);
-        if (_pending is { } pending)
+        lock (_gate)
         {
-            due.Add(pending);
-            _pending = null;
-            _attempts = 0;
-        }
+            var due = new List<ClosedBar>(2);
+            if (_pending is { } pending)
+            {
+                due.Add(pending);
+                _pending = null;
+                _attempts = 0;
+            }
 
-        if (IsReady(closed, readiness, atCloseEvent: true))
-            due.Add(closed);
-        else
-        {
-            _pending = closed;
-            _attempts = 0;
-        }
+            if (IsReady(closed, readiness, atCloseEvent: true))
+                due.Add(closed);
+            else
+            {
+                _pending = closed;
+                _attempts = 0;
+            }
 
-        return due;
+            return due;
+        }
     }
 
     /// <summary>
     /// Later NewTick or OnPaintChart. Returns true when the pending bar should
     /// be written now: RJBO has scored it, the instance is gone, legacy RJBO has
     /// had a later callback, or the attempt budget is exhausted.
+    /// Quantower can run OnUpdate and OnPaintChart at the same time; the lock
+    /// lets only one caller claim a pending bar.
     /// </summary>
     public bool TryFlush(Readiness readiness, out ClosedBar closed)
     {
-        closed = default;
-        if (_pending is null)
-            return false;
-
-        _attempts++;
-        if (IsReady(_pending.Value, readiness, atCloseEvent: false) || _attempts >= MaxFlushAttempts)
+        lock (_gate)
         {
-            closed = _pending.Value;
-            _pending = null;
-            _attempts = 0;
-            return true;
-        }
+            closed = default;
+            if (_pending is null)
+                return false;
 
-        return false;
+            _attempts++;
+            if (IsReady(_pending.Value, readiness, atCloseEvent: false) || _attempts >= MaxFlushAttempts)
+            {
+                closed = _pending.Value;
+                _pending = null;
+                _attempts = 0;
+                return true;
+            }
+
+            return false;
+        }
     }
 
     public static bool IsReady(ClosedBar closed, Readiness readiness, bool atCloseEvent)
