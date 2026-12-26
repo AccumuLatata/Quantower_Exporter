@@ -1,6 +1,6 @@
 # Plan: Exporter fuer geschlossene Indikatorstaende
 
-Stand 22. Dezember 2026. Der Exporter sendet keine Orders.
+Stand 26. Dezember 2026. Der Exporter sendet keine Orders. Welches Forschungsdokument gilt, steht in [STAND.md](STAND.md).
 
 ## Warum innerhalb von Quantower
 
@@ -10,7 +10,7 @@ Der Zugangstest auf ALTrading hat gezeigt: Quantower oeffnet keine lokale Schnit
 
 | Chart | Indikator | Rolle im Exporter |
 | --- | --- | --- |
-| 1m | RJBO v5 | aus dem 1m-Zeitraum |
+| 1m | RJBO, Anzeigename `RJBO v5`, auch bei RJBO2 | aus dem 1m-Zeitraum |
 | 5m | TD Sequential | aus dem 5m-Zeitraum |
 | 30m | Elliott Wave | aus dem 30m-Zeitraum |
 
@@ -26,7 +26,17 @@ Waehrend Quantower die Historie laedt, wird kein Live-Schluss geschrieben.
 
 ## Woher der Stand kommt
 
-**RJBO, 1m.** Der Exporter sucht die schon laufende Instanz `RJBO v5` auf demselben Chart. Eine zweite RJBO-Instanz wird nicht gestartet, weil sie andere Einstellungen haette. Der Linienname entscheidet den Vertrag. Alter RJBO: Linie 0 `S1 Score`, Linie 1 `S2 Score`, Linie 5 `Zone Active`. RJBO2: Linie 0 `Decision Confidence`, Linie 1 `Diagnostic Score`, Linie 5 `Phase Active`, Linie 6 `Breakout Score`. Confidence wird nicht als `s1Score` gespeichert. Decision, Phase, Boundary, Marker und EvidenceQuality liest der Exporter erst, wenn RJBO2 sie als Linien 7 bis 11 mit den Namen `Decision`, `Phase`, `Boundary`, `Decision Marker` und `Evidence Quality` veroeffentlicht. Bis dahin ist eine RJBO2-Zeile nicht `complete`. Orderflow misst der Exporter selbst ueber `Symbol.NewLast`: Trade-Anzahl, Kaufvolumen, Verkaufsvolumen, Delta. Ohne Trade auf dem geschlossenen Balken ist die Zeile unvollstaendig.
+**RJBO, 1m.** Der Exporter sucht die schon laufende Instanz `RJBO v5` auf demselben Chart. Eine zweite RJBO-Instanz wird nicht gestartet, weil sie andere Einstellungen haette. Der Linienname entscheidet den Vertrag.
+
+Alter RJBO, `contract` `rjbo-v5`: Linie 0 `S1 Score`, Linie 1 `S2 Score`, Linie 5 `Zone Active`. Geschrieben werden `s1Score`, `s2Score` und `zoneActive`.
+
+RJBO2, `contract` `rjbo2`: Linie 0 `Decision Confidence`, Linie 1 `Diagnostic Score`, Linie 5 `Phase Active`, Linie 6 `Breakout Score`. Geschrieben werden `confidence`, `diagnosticScore`, `phaseActive` und `breakoutScore`. `s1Score`, `s2Score` und `zoneActive` bleiben leer.
+
+Decision, Phase, Boundary, Marker und EvidenceQuality liest der Exporter erst, wenn RJBO2 sie als Linien 7 bis 11 mit den Namen `Decision`, `Phase`, `Boundary`, `Decision Marker` und `Evidence Quality` veroeffentlicht. Die Codes stehen in [RJBO2-PLAN.md](RJBO2-PLAN.md), Abschnitt 7.1. Bis dahin bleibt `contract` auf `rjbo2`, `contractReady` ist falsch, und die Zeile ist nicht `complete`.
+
+Sind die Liniennamen unbekannt, bleibt `contract` leer und die Zeile ist nicht `complete`.
+
+Orderflow misst der Exporter selbst ueber `Symbol.NewLast`: Trade-Anzahl, Kaufvolumen, Verkaufsvolumen, Delta. Ohne Trade auf dem geschlossenen Balken ist die Zeile unvollstaendig.
 
 **Trend Counter, 5m.** TD Sequential legt den Stand nicht auf eine lesbare Linie. Der Exporter rechnet die geschlossenen 5m-Balken mit derselben Engine nach, Kopie von SPEC-1.0. Der laufende Balken bleibt draussen. Ausgegeben werden Setup, Countdown, Recycle und die aktiven TDST-Linien. Die Risk-Linie bleibt gesetzt, solange der geschlossene Balken zwischen ihrem Start und `EndBar` liegt. `riskPrice` und `riskDirection` sind die zuletzt begonnene aktive Risk-Linie. `activeRiskBuy` und `activeRiskSell` bleiben getrennt, falls beide Seiten noch aktiv sind.
 
@@ -36,7 +46,7 @@ Waehrend Quantower die Historie laedt, wird kein Live-Schluss geschrieben.
 
 Ein Stand ist veraltet, wenn seit dem Open seines geschlossenen Balkens mehr als zwei Perioden dieses Indikators vergangen sind. Elliott auf 30m wird also nicht an der 1m-Uhr gemessen.
 
-Eine Zeile ist `complete`, wenn RJBO gefunden wurde, der erkannte Linienvertrag vollstaendig gelesen ist, Orderflow da ist, Elliott veroeffentlicht ist und kein Stand veraltet ist.
+Eine Zeile ist `complete`, wenn RJBO gefunden wurde, `rjbo.contractReady` wahr ist, Orderflow da ist, Elliott veroeffentlicht ist und kein Stand veraltet ist. Beim alten RJBO ist der Vertrag vollstaendig, sobald die drei alten Linien gelesen sind. Bei RJBO2 ist er erst vollstaendig, wenn die Linien 7 bis 11 erlaubte Codes tragen.
 
 ## Was der Exporter nicht tut
 
@@ -54,7 +64,7 @@ Get-ChildItem -Path C:\Quantower -Recurse -Filter TradingPlatform.BusinessLayer.
 dotnet build src\Exporter.Quantower\Exporter.Quantower.csproj -c Release -p:QuantowerBin="C:\Quantower\TradingPlatform\v1.147.14\bin"
 ```
 
-3. `Exporter.Quantower.dll` aus `src\Exporter.Quantower\bin\Release\net10.0-windows\` muss deutlich groesser als 4 KB sein. Dann `Exporter.Quantower.dll`, `Exporter.Core.dll` und `TDSequential.Engine.dll` nach `C:\Quantower\Settings\Scripts\Indicators\` kopieren. `ElliottWave.Core.dll` nicht ersetzen. Im Indikator-Dialog nach `BTC Closed Exporter` suchen, nicht unter Custom Scripts.
+3. `Exporter.Quantower.dll` aus `src\Exporter.Quantower\bin\Release\net10.0-windows\` muss deutlich groesser als 4 KB sein. Dann `Exporter.Quantower.dll`, `Exporter.Core.dll` und `TDSequential.Engine.dll` nach `C:\Quantower\Settings\Scripts\Indicators\` kopieren. Liegt eine aeltere `Exporter.Core.dll` unter `C:\Quantower\TradingPlatform\v1.147.17\bin\`, dieselbe neue Datei auch dorthin kopieren. `ElliottWave.Core.dll` nicht ersetzen. Im Indikator-Dialog nach `BTC Closed Exporter` suchen, nicht unter Custom Scripts.
 4. Quantower neu starten oder die Indikatoren neu laden.
 5. Auf den 1m-Chart `BTC Closed Exporter` legen. Der 1m-Zeitraum liest RJBO.
 6. Auf den 5m-Chart denselben Indikator legen. Der 5m-Zeitraum rechnet Trend Counter.
@@ -74,4 +84,4 @@ Nach den ersten Live-Schluessen:
 
 ## Danach
 
-Erst wenn diese Zeilen mit den Charts uebereinstimmen, beginnt die Strategieforschung. Trading Bot liest die Datei. Er liest die Indikatoren nicht von aussen.
+Erst wenn diese Zeilen mit den Charts uebereinstimmen, beginnt die Forschung. Ein Leser nimmt `btc-closed.jsonl` und [STAND.md](STAND.md). Er liest die Indikatoren nicht von aussen und sendet keine Order. Alte Zeilen mit `s1Score` und RJBO2-Zeilen bleiben getrennt.

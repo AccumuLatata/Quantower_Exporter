@@ -2,7 +2,7 @@
 
 Stand 26. Dezember 2026. Das ist Forschung. Keine Order, kein Hebel, kein Zugriff auf das AI-Subaccount.
 
-Dieser Plan hält die Überlegungen nach dem Abgleich von `AccumuLatata/RJBO2` `main` `50bd81c` mit `docs/HYPOTHESEN.md` und dem Exporter. `docs/HYPOTHESEN.md` bleibt eingefroren, bis die Schritte unten den neuen Vertrag lesbar machen. Die Vorschläge in Abschnitt 8 sind noch nicht eingefroren. Sie werden erst eingefroren, wenn der Export die neuen Felder trägt, und danach nicht an derselben Stichprobe nachgezogen.
+Dieser Plan hält die Überlegungen nach dem Abgleich von `AccumuLatata/RJBO2` `main` `50bd81c` mit `docs/HYPOTHESEN.md` und dem Exporter. Der aktuelle Stand und die Lesereihenfolge stehen in `docs/STAND.md`. `docs/HYPOTHESEN.md` bleibt die eingefrorene Lesart der alten Stichprobe. Die Vorschläge in Abschnitt 8 sind noch nicht eingefroren. Sie werden erst eingefroren, wenn der Export die neuen Felder trägt, und danach nicht an derselben Stichprobe nachgezogen.
 
 ## 1. Urteil
 
@@ -12,7 +12,7 @@ RJBO2 stellt die Frage, die H1 bis H4 brauchen: an der Range-Kante Rotation zur�
 
 Das Update ist noch nicht belegt. Die Live-Tests A bis E vom 25. Dezember 2026 sind `not run`. Die Replay-Fixtures haben kein `RotationComplete` und kein `NewRangeFormed`. Die BTC-M1-Anker bleiben 20 / 39 / 94. Ob die Lesung auf BTCUSDT ausgewogen ist, zeigt erst eine neue Live-Stichprobe.
 
-Der heutige Exporter darf RJBO2 nicht lesen. Der Indikator heißt weiter `RJBO v5`. Linie 0 ist Confidence, Linie 1 ist der Diagnosescore, Linie 5 ist Phase Active. Der Exporter speichert diese Werte als `s1Score`, `s2Score` und `zoneActive`. Eine Zählung auf solchen Zeilen wäre ungültig.
+Der Indikator heißt weiter `RJBO v5`. Linie 0 ist Confidence, Linie 1 ist der Diagnosescore, Linie 5 ist Phase Active, Linie 6 ist BreakoutScore. Der Exporter erkennt diesen Vertrag am Liniennamen und schreibt die Werte nicht mehr nach `s1Score`, `s2Score` und `zoneActive`. Decision, Phase, Boundary, Marker und EvidenceQuality stehen noch auf keiner Linie. Eine RJBO2-Zeile bleibt deshalb unvollständig, bis die Linien 7 bis 11 da sind.
 
 ## 2. Was geprüft wurde
 
@@ -75,9 +75,9 @@ Unverändert bleiben die Entscheidungsuhr der geschlossenen 1m-Zeile, `complete:
 
 Kein späterer Schritt beginnt, bevor der vorherige abgenommen ist.
 
-1. RJBO2 nicht auf den laufenden Forschungschart legen, solange der Exporter die alten Linien liest.
+1. Erledigt: der Exporter liest die alten Linien nicht mehr als RJBO2-Score.
 2. In RJBO2 nur lesbare Linien für Decision, Phase, Boundary, Marker und EvidenceQuality anhängen. Linien 0 bis 6 bleiben.
-3. Den Exporter auf den neuen Vertrag umstellen. Alte Feldnamen nicht mit neuen Werten füllen.
+3. Erledigt: der Exporter schreibt die RJBO2-Felder unter eigenen Namen. Ohne die Linien 7 bis 11 bleibt die Zeile unvollständig.
 4. Einbau auf ALTrading, Chartabgleich, dann eine neue Datei oder ein klarer Schnitt in der JSONL.
 5. Zuerst die Verteilung messen: Phase, Decision, Boundary, EvidenceQuality. Noch keine Hypothesentreffer.
 6. Die Leseregeln aus Abschnitt 8 einfrieren, als neues Dokument neben `docs/HYPOTHESEN.md`.
@@ -117,7 +117,7 @@ Der 1m-Exporter liest die geschlossene Bar auf den Linien 0, 1, 5, 6, 7, 8, 9, 1
 
 Neue JSONL-Felder unter `rjbo`:
 
-- `contract`: `rjbo2`, sobald Linie 7 bis 11 endliche Codes im erlaubten Bereich sind
+- `contract`: `rjbo2`, sobald die Liniennamen RJBO2 zeigen. `contractReady` wird erst wahr, wenn Linie 7 bis 11 endliche Codes im erlaubten Bereich sind
 - `confidence`
 - `diagnosticScore`
 - `phaseActive`
@@ -128,11 +128,11 @@ Neue JSONL-Felder unter `rjbo`:
 - `decisionMarker`
 - `evidenceQuality`
 
-`s1Score`, `s2Score` und `zoneActive` werden für RJBO2 nicht mehr geschrieben. Eine Zeile ohne gültigen RJBO2-Vertrag ist nicht `complete`. Der Grund steht in `missingReason`.
+`s1Score`, `s2Score` und `zoneActive` werden für RJBO2 nicht geschrieben. Eine RJBO2-Zeile ohne die Linien 7 bis 11 ist nicht `complete`. Der Grund steht in `missingReason`.
 
-`complete` verlangt weiter: RJBO gefunden, Orderflow auf der geschlossenen Bar, Elliott veröffentlicht, kein Stand veraltet. Dazu kommt der gültige RJBO2-Vertrag.
+`complete` verlangt weiter: RJBO gefunden, Orderflow auf der geschlossenen Bar, Elliott veröffentlicht, kein Stand veraltet. Dazu kommt `contractReady`.
 
-Findet der Exporter `RJBO v5` und Linie 7 fehlt oder ist kein erlaubter Code, schreibt er den Fehler und zählt die Zeile nicht. So kann der alte Indikator nicht still als RJBO2 gelten.
+Der alte RJBO bleibt lesbar, wenn Linie 0 `S1 Score` und Linie 5 `Zone Active` heißt. Dann gelten weiter `s1Score` und `zoneActive`, und nur `docs/HYPOTHESEN.md`. Eine RJBO2-Zeile ohne erlaubte Codes auf den Linien 7 bis 11 wird nicht gezählt.
 
 Die Rolle der Charts bleibt: 1m liest RJBO, 5m rechnet Trend Counter, 30m liest Elliott. Trend Counter und Elliott bleiben unverändert.
 
@@ -230,7 +230,7 @@ Delta bleibt die Bestätigung. RJBO ist nur Sperre.
 3. `DomSnapshotMode` nicht auf 0 setzen. Ohne DOM-Snapshot der Bar wird die Decision Unresolved.
 4. Vor dem sauberen Lauf `%LOCALAPPDATA%\RJBO2\Calibration\` leeren.
 5. Snapshot-Export von RJBO2 darf aus bleiben. Die Forschung liest die JSONL des Exporters.
-6. Nach dem Exporter-Umbau die drei DLLs wie bisher ablegen. Liegt eine alte `Exporter.Core.dll` unter `C:\Quantower\TradingPlatform\v1.147.17\bin\`, muss dort dieselbe neue Datei liegen. Quantower hat diese Kopie schon einmal statt der Indikator-DLL geladen.
+6. Die drei Exporter-DLLs wie bisher ablegen. Liegt eine alte `Exporter.Core.dll` unter `C:\Quantower\TradingPlatform\v1.147.17\bin\`, muss dort dieselbe neue Datei liegen. Quantower hat diese Kopie schon einmal statt der Indikator-DLL geladen.
 7. Quantower neu starten. Den Startzeitpunkt der neuen Stichprobe notieren.
 8. Die ersten geschlossenen 1m-Zeilen gegen das RJBO2-Fenster halten, nach Abschnitt 7.3.
 
@@ -264,4 +264,4 @@ Der Exporter erkennt den Linienvertrag am Namen. RJBO2-Werte landen nicht mehr i
 
 ## 13. Nächster Auftrag
 
-Der nächste Bauschritt ist der Linienvertrag in RJBO2: Linien 7 bis 11 mit den Namen aus Abschnitt 7.1. Der Plan in Abschnitt 8 wird erst eingefroren, wenn eine Live-Zeile Decision, Phase, Boundary und EvidenceQuality so zeigt wie das RJBO2-Fenster.
+Der nächste Bauschritt ist der Linienvertrag in RJBO2: Linien 7 bis 11 mit den Namen aus Abschnitt 7.1. Der Plan in Abschnitt 8 wird erst eingefroren, wenn eine Live-Zeile Decision, Phase, Boundary und EvidenceQuality so zeigt wie das RJBO2-Fenster. Bis dahin gilt `docs/STAND.md`.

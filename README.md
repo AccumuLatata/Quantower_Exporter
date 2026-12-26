@@ -41,8 +41,12 @@ Quantower vollstaendig beenden und neu starten. Den Indikator nicht unter Custom
 
 Die Ausgabe liegt unter `C:\Users\frich\Documents\QuantowerExport\btc-closed.jsonl`.
 
-Der genaue Plan steht in [docs/EXPORTER.md](docs/EXPORTER.md).
+Liegt eine ältere `Exporter.Core.dll` unter `C:\Quantower\TradingPlatform\v1.147.17\bin\`, muss dort dieselbe neue Datei liegen. Quantower hat diese Kopie schon einmal statt der Datei im Indikatorordner geladen.
 
-Die korrigierten Forschungshypothesen stehen in [docs/HYPOTHESEN.md](docs/HYPOTHESEN.md). Sie sind keine Handelsregeln.
+Zuerst [docs/STAND.md](docs/STAND.md) lesen. Dort steht, welches Dokument für welche Stichprobe gilt.
 
-Der Plan, RJBO2 in diese Forschung zu übernehmen, steht in [docs/RJBO2-PLAN.md](docs/RJBO2-PLAN.md). Die neuen Leseregeln darin sind noch nicht eingefroren.
+Der Exporter steht in [docs/EXPORTER.md](docs/EXPORTER.md).
+
+Die eingefrorene Lesart der alten RJBO-Stichprobe steht in [docs/HYPOTHESEN.md](docs/HYPOTHESEN.md). Sie gilt nicht für RJBO2-Zeilen und ist keine Handelsregel.
+
+Der RJBO2-Abgleich steht in [docs/RJBO2-PLAN.md](docs/RJBO2-PLAN.md). Die Leseregeln in Abschnitt 8 sind noch nicht eingefroren.
