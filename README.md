@@ -10,7 +10,7 @@ Quantower auf ALTrading hat keine Schnittstelle, ueber die ein Bot die laufenden
 dotnet test Exporter.sln
 ```
 
-Die Tests brauchen kein Quantower. Sie pruefen Balkenschluss, Zusammenfuehrung der drei Staende, Frische, Dateiausgabe und dass der laufende 5m-Balken nicht in den Trend-Counter-Stand eingeht.
+Die Tests brauchen kein Quantower. Sie pruefen Balkenschluss, Zusammenfuehrung der drei Staende, Frische, Dateiausgabe, dass der laufende 5m-Balken nicht in den Trend-Counter-Stand eingeht, und dass der 1m-RJBO-Stand erst gelesen wird, nachdem `RJBO v5` die geschlossene Bar verarbeitet hat, unabhaengig von der Indikatorreihenfolge.
 
 ## Auf ALTrading bauen
 
