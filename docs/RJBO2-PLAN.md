@@ -1,8 +1,8 @@
 # Plan: RJBO2 in die BTCUSDT-Forschung übernehmen
 
-Stand 26. Dezember 2026. Das ist Forschung. Keine Order, kein Hebel, kein Zugriff auf das AI-Subaccount.
+Stand 27. Dezember 2026. Das ist Forschung. Keine Order, kein Hebel, kein Zugriff auf das AI-Subaccount.
 
-Dieser Plan hält die Überlegungen nach dem Abgleich von `AccumuLatata/RJBO2` `main` `50bd81c` mit `docs/HYPOTHESEN.md` und dem Exporter. Der aktuelle Stand und die Lesereihenfolge stehen in `docs/STAND.md`. `docs/HYPOTHESEN.md` bleibt die eingefrorene Lesart der alten Stichprobe. Die Vorschläge in Abschnitt 8 sind noch nicht eingefroren. Sie werden erst eingefroren, wenn der Export die neuen Felder trägt, und danach nicht an derselben Stichprobe nachgezogen.
+Dieser Plan hält die Überlegungen nach dem Abgleich von `AccumuLatata/RJBO2` mit `docs/HYPOTHESEN.md` und dem Exporter. Der aktuelle Stand und die Lesereihenfolge stehen in `docs/STAND.md`. `docs/HYPOTHESEN.md` bleibt die eingefrorene Lesart der alten Stichprobe. Die Vorschläge in Abschnitt 8 sind noch nicht eingefroren. Der Export trägt die neuen Felder. Eingefroren wird erst, wenn die Stichprobe mehrere Tage trägt, und danach nicht an derselben Stichprobe nachgezogen.
 
 ## 1. Urteil
 
@@ -10,9 +10,9 @@ RJBO2 ist für diese Forschung das richtige Update. Die alte Hauptausgabe war ei
 
 RJBO2 stellt die Frage, die H1 bis H4 brauchen: an der Range-Kante Rotation zurück in die Range, oder Breakout. Scoring beginnt bei Approach, auch wenn der Schluss noch in der Value Area liegt. Boundary folgt der angelaufenen Seite. Fehlende Evidenz fällt aus der Gewichtung. Fehlendes Live-Level-2 wird Unresolved.
 
-Das Update ist noch nicht belegt. Die Live-Tests A bis E vom 25. Dezember 2026 sind `not run`. Die Replay-Fixtures haben kein `RotationComplete` und kein `NewRangeFormed`. Die BTC-M1-Anker bleiben 20 / 39 / 94. Ob die Lesung auf BTCUSDT ausgewogen ist, zeigt erst eine neue Live-Stichprobe.
+Das Update ist noch nicht als Leseregel belegt. Die Live-Tests A bis E vom 25. Dezember 2026 bleiben `not run`. Test C am 27. Dezember 2026 ist ein gemeldeter Session-Wechsel und kein Beleg für H1 bis H4. Die Replay-Fixtures haben kein `RotationComplete` und kein `NewRangeFormed`. Die BTC-M1-Anker bleiben 20 / 39 / 94. Ob die Lesung auf BTCUSDT ausgewogen ist, zeigt erst eine größere Live-Stichprobe.
 
-Der Indikator heißt weiter `RJBO v5`. Linie 0 ist Confidence, Linie 1 ist der Diagnosescore, Linie 5 ist Phase Active, Linie 6 ist BreakoutScore. Der Exporter erkennt diesen Vertrag am Liniennamen und schreibt die Werte nicht mehr nach `s1Score`, `s2Score` und `zoneActive`. Decision, Phase, Boundary, Marker und EvidenceQuality stehen noch auf keiner Linie. Eine RJBO2-Zeile bleibt deshalb unvollständig, bis die Linien 7 bis 11 da sind.
+Der Indikator heißt weiter `RJBO v5`. Linie 0 ist Confidence, Linie 1 ist der Diagnosescore, Linie 5 ist Phase Active, Linie 6 ist BreakoutScore. Seit PR #26 stehen Decision, Phase, Boundary, Decision Marker und Evidence Quality auf den Linien 7 bis 11. Der Exporter erkennt diesen Vertrag am Liniennamen und schreibt die Werte nicht nach `s1Score`, `s2Score` und `zoneActive`. Der aktuelle Stand steht in `docs/STAND.md`.
 
 ## 2. Was geprüft wurde
 
@@ -25,14 +25,14 @@ Quelle ist der Code auf RJBO2 `main`, nicht die älteren Sätze in README und Us
 | Linie 1 | Diagnostic Score |
 | Linie 5 | Phase Active, 100 wenn Phase nicht Idle |
 | Linie 6 | BreakoutScore, Idle = 50 |
-| Decision, Phase, Boundary, Marker, EvidenceQuality | im Fenster und im Snapshot, auf keiner Linie |
+| Decision, Phase, Boundary, Marker, EvidenceQuality | seit PR #26 auf den Linien 7 bis 11 |
 | `DecisionEngine` nach `50bd81c` | BreakoutScore ab 65 Breakout, bis 35 Rotation, sonst Unresolved. Lower wird nicht noch einmal gespiegelt |
 | `RealTimeScorer` | an Lower werden nur Bar Momentum und Migration auf die Breakout-Achse gelegt. TrendBoost wird an Lower umgedreht |
 | README und User Guide | sagen noch, ein hoher Diagnosescore sei bullisch und BreakoutScore sei `100 - DirectionalScore`. Das ist der Stand vor dem Fix |
 | Session BTC | Wechsel um 00:00 UTC |
 | Snapshot | `%LOCALAPPDATA%\RJBO2\Snapshots\`, Schema mit 195 Spalten |
 | Kalibrierung | `%LOCALAPPDATA%\RJBO2\Calibration\` |
-| Live-Validierung | alle Tests `not run` |
+| Live-Validierung | Tests A bis E vom 25. Dezember `not run`. Test C am 27. Dezember gemeldet, hier nicht neu ausgezählt |
 
 Für den Plan gilt der Code. Hoch auf BreakoutScore heißt Breakout, tief heißt Rotation, an beiden Kanten.
 
@@ -76,10 +76,10 @@ Unverändert bleiben die Entscheidungsuhr der geschlossenen 1m-Zeile, `complete:
 Kein späterer Schritt beginnt, bevor der vorherige abgenommen ist.
 
 1. Erledigt: der Exporter liest die alten Linien nicht mehr als RJBO2-Score.
-2. In RJBO2 nur lesbare Linien für Decision, Phase, Boundary, Marker und EvidenceQuality anhängen. Linien 0 bis 6 bleiben.
-3. Erledigt: der Exporter schreibt die RJBO2-Felder unter eigenen Namen. Ohne die Linien 7 bis 11 bleibt die Zeile unvollständig.
-4. Einbau auf ALTrading, Chartabgleich, dann eine neue Datei oder ein klarer Schnitt in der JSONL.
-5. Zuerst die Verteilung messen: Phase, Decision, Boundary, EvidenceQuality. Noch keine Hypothesentreffer.
+2. Erledigt: RJBO2 PR #26 hängt die Linien 7 bis 11 an. Linien 0 bis 6 bleiben.
+3. Erledigt: der Exporter schreibt die RJBO2-Felder unter eigenen Namen.
+4. Erledigt für den Start: nach dem 1-Bar-Fix beginnt die saubere Stichprobe bei `2026-12-26T22:09:00Z`.
+5. Die Verteilung wird weiter gemessen. Die gemeldeten 371 Zeilen bis 27. Dezember 2026, 13:57 Wien, reichen nicht. Noch keine Hypothesentreffer.
 6. Die Leseregeln aus Abschnitt 8 einfrieren, als neues Dokument neben `docs/HYPOTHESEN.md`.
 7. Danach H3 und H1 zählen, H2 und H4 erst wenn die 30m-Motive in der neuen Datei stehen.
 8. Entwicklung und späterer Zeitraum getrennt. MFE und MAE erst nach der Signalzählung.
@@ -147,7 +147,7 @@ Eine geschlossene 1m-Zeile stimmt mit dem RJBO2-Fenster überein:
 - BreakoutScore mindestens 65 bei ausreichender Evidenz: `decision` Breakout
 - BreakoutScore höchstens 35 bei ausreichender Evidenz: `decision` Rotation
 
-Die erste Live-Zeile nach dem Neuladen trägt den neuen Vertrag. Zeilen davor bleiben in der alten Auswertung.
+Die saubere Stichprobe beginnt bei `2026-12-26T22:09:00Z`. Zeilen davor bleiben außerhalb dieser Auswertung.
 
 ## 8. Vorgeschlagene Leseregeln, noch nicht eingefroren
 
@@ -228,9 +228,9 @@ Delta bleibt die Bestätigung. RJBO ist nur Sperre.
 1. Alten RJBO-Indikator vom 1m-Chart nehmen. RJBO2 bauen und die DLL laden. Nicht beide gleichzeitig auf dem Chart lassen.
 2. Timeframe auf 1 lassen. Input 18 bleibt 0, solange der Chart schon 1m ist.
 3. `DomSnapshotMode` nicht auf 0 setzen. Ohne DOM-Snapshot der Bar wird die Decision Unresolved.
-4. Vor dem sauberen Lauf `%LOCALAPPDATA%\RJBO2\Calibration\` leeren.
+4. Die Kalibrierung vor dem ersten sauberen Lauf leeren war der Start am 26. Dezember. Danach nicht erneut leeren. PR #28 speichert den Live-Lernstand.
 5. Snapshot-Export von RJBO2 darf aus bleiben. Die Forschung liest die JSONL des Exporters.
-6. Die drei Exporter-DLLs wie bisher ablegen. Liegt eine alte `Exporter.Core.dll` unter `C:\Quantower\TradingPlatform\v1.147.17\bin\`, muss dort dieselbe neue Datei liegen. Quantower hat diese Kopie schon einmal statt der Indikator-DLL geladen.
+6. Die drei Exporter-DLLs wie bisher ablegen. Liegt eine alte `Exporter.Core.dll` im `bin`-Ordner der laufenden Quantower-Version, muss dort dieselbe neue Datei liegen. Quantower hat diese Kopie schon einmal statt der Indikator-DLL geladen. Am 27. Dezember 2026 war der Ordner `v1.147.18`.
 7. Quantower neu starten. Den Startzeitpunkt der neuen Stichprobe notieren.
 8. Die ersten geschlossenen 1m-Zeilen gegen das RJBO2-Fenster halten, nach Abschnitt 7.3.
 
@@ -260,8 +260,8 @@ Die bisherigen Maßstäbe bleiben: mehrere Tage mit Europa- und US-Session. Eine
 
 ## 12. Stand des Exporters
 
-Der Exporter erkennt den Linienvertrag am Namen. RJBO2-Werte landen nicht mehr in `s1Score`, `s2Score` und `zoneActive`. Solange RJBO2 die Linien 7 bis 11 nicht veröffentlicht, bleibt eine RJBO2-Zeile unvollständig. Der alte RJBO-Vertrag bleibt lesbar, falls dieser Indikator noch auf dem Chart liegt.
+Der Exporter erkennt den Linienvertrag am Namen. RJBO2-Werte landen nicht mehr in `s1Score`, `s2Score` und `zoneActive`. Seit PR #26 und dem 1-Bar-Fix kann eine RJBO2-Zeile Decision, Phase, Boundary und EvidenceQuality tragen. Der alte RJBO-Vertrag bleibt lesbar, falls dieser Indikator noch auf dem Chart liegt. Die saubere Stichprobe beginnt bei `2026-12-26T22:09:00Z`.
 
 ## 13. Nächster Auftrag
 
-Der nächste Bauschritt ist der Linienvertrag in RJBO2: Linien 7 bis 11 mit den Namen aus Abschnitt 7.1. Der Plan in Abschnitt 8 wird erst eingefroren, wenn eine Live-Zeile Decision, Phase, Boundary und EvidenceQuality so zeigt wie das RJBO2-Fenster. Bis dahin gilt `docs/STAND.md`.
+Die Stichprobe weiter sammeln. Abschnitt 8 wird erst eingefroren, wenn die Verteilung über mehrere Tage steht. Bis dahin gilt `docs/STAND.md`.

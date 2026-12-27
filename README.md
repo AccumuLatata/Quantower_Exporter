@@ -16,7 +16,7 @@ Die Tests brauchen kein Quantower. Sie pruefen Balkenschluss, Zusammenfuehrung d
 
 Voraussetzung: .NET SDK und Quantower. Der Indikatorordner ist `C:\Quantower\Settings\Scripts\Indicators`.
 
-Zuerst den Quantower-API-Pfad pruefen. Der Versionsordner aendert sich, und `v1.147.17` enthaelt die Datei oft nicht. TD Sequential auf diesem Rechner nutzte `v1.147.14`:
+Zuerst den Quantower-API-Pfad pruefen. Der Versionsordner aendert sich, und er enthaelt die Datei oft nicht. Am 27. Dezember 2026 lief ALTrading auf `v1.147.18`. TD Sequential auf diesem Rechner nutzte `v1.147.14`:
 
 ```powershell
 Get-ChildItem -Path C:\Quantower -Recurse -Filter TradingPlatform.BusinessLayer.dll |
@@ -41,7 +41,7 @@ Quantower vollstaendig beenden und neu starten. Den Indikator nicht unter Custom
 
 Die Ausgabe liegt unter `C:\Users\frich\Documents\QuantowerExport\btc-closed.jsonl`.
 
-Liegt eine ältere `Exporter.Core.dll` unter `C:\Quantower\TradingPlatform\v1.147.17\bin\`, muss dort dieselbe neue Datei liegen. Quantower hat diese Kopie schon einmal statt der Datei im Indikatorordner geladen.
+Liegt eine ältere `Exporter.Core.dll` im `bin`-Ordner der laufenden Quantower-Version, muss dort dieselbe neue Datei liegen. Quantower hat diese Kopie schon einmal statt der Datei im Indikatorordner geladen. Am 27. Dezember 2026 war der Ordner `v1.147.18`.
 
 Zuerst [docs/STAND.md](docs/STAND.md) lesen. Dort steht, welches Dokument für welche Stichprobe gilt.
 

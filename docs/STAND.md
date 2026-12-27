@@ -1,6 +1,6 @@
 # Stand der BTCUSDT-Forschung
 
-Stand 26. Dezember 2026. Das ist Forschung. Keine Order, kein Hebel, kein Zugriff auf das AI-Subaccount.
+Stand 27. Dezember 2026, 13:57 Wien. Das ist Forschung. Keine Order, kein Hebel, kein Zugriff auf das AI-Subaccount.
 
 Dieses Blatt sagt, welches Dokument gilt. Die anderen Dokumente bleiben die Quelle für ihren eigenen Teil. Wo ein älterer Satz diesem Blatt widerspricht, gilt dieses Blatt.
 
@@ -25,6 +25,21 @@ Dieses Blatt sagt, welches Dokument gilt. Die anderen Dokumente bleiben die Quel
 
 Symbol: `BTCUSDT_SWAP` über Bybit V5. Gelesen wird nur `btc-closed.jsonl`. Die Entscheidungsuhr ist die geschlossene 1m-Zeile.
 
+Auf ALTrading lief Quantower am 27. Dezember 2026 in `v1.147.18`. `v1.147.17` war nach dem Morgenstart nicht mehr der Installationsordner. Beim nächsten Build den API-Pfad neu suchen.
+
+## Eingebauter Stand
+
+Diese Merges sind auf GitHub geprüft.
+
+| Repo | Stand | Inhalt |
+|---|---|---|
+| `AccumuLatata/RJBO2` | `b261c8f`, PR #26 | Linien 7 bis 11: Decision, Phase, Boundary, Decision Marker, Evidence Quality |
+| `AccumuLatata/RJBO2` | `0ef087a`, PR #27 | Docht durch VAL oder VAH zählt als Approach. `btcM1.ToleranceTicks` bleibt 20 |
+| `AccumuLatata/RJBO2` | `944d1b3`, PR #28 | Live-Kalibrierung wird nach einem gelabelten Live-Event und nach dem Live-Session-Decay gespeichert |
+| `AccumuLatata/Quantower_Exporter` | `ed06dc1`, PR #1 | 1m-Zeile wartet, bis RJBO die geschlossene Bar verarbeitet hat |
+
+`AccumuLatata/RJBO` `main` steht am 27. Dezember 2026 auf `678e541`, nicht mehr auf `2113a0e`. Die RJBO2-Arbeit hat dieses Repo nicht als Forschungsquelle ersetzt.
+
 ## Welcher RJBO-Vertrag in der Zeile steht
 
 Der Exporter erkennt den Vertrag am Liniennamen.
@@ -32,21 +47,43 @@ Der Exporter erkennt den Vertrag am Liniennamen.
 | `rjbo.contract` | Bedeutung | Zählen |
 |---|---|---|
 | `rjbo-v5` | alter RJBO. Felder `s1Score`, `s2Score`, `zoneActive` | nur mit `docs/HYPOTHESEN.md`, und nur die alte Stichprobe |
-| `rjbo2` | RJBO2. Felder `confidence`, `diagnosticScore`, `phaseActive`, `breakoutScore` | erst wenn `complete` wahr ist und die Linien 7 bis 11 gelesen sind |
+| `rjbo2` | RJBO2. Felder `confidence`, `diagnosticScore`, `phaseActive`, `breakoutScore`, `decision`, `phase`, `boundary`, `decisionMarker`, `evidenceQuality` | nur `complete: true`, `trigger` `1m`, ab dem sauberen Start |
 | fehlt | Liniennamen unbekannt | nicht zählen |
 
 Bei RJBO2 bleiben `s1Score`, `s2Score` und `zoneActive` leer. Confidence ist kein alter Score.
 
-Solange RJBO2 Decision, Phase, Boundary, Marker und EvidenceQuality nicht auf den Linien 7 bis 11 veröffentlicht, ist eine RJBO2-Zeile nicht `complete`. `missingReason` nennt diesen Grund.
+RJBO2 veröffentlicht die Linien 7 bis 11. Eine RJBO2-Zeile ist `complete`, wenn diese Codes gelesen sind, Orderflow da ist, Elliott veröffentlicht ist und kein Stand veraltet ist.
 
-Alte Zeilen mit `s1Score` und neue Zeilen mit `contract: rjbo2` werden nicht gemischt.
+Der 1m-Exporter liest RJBO erst, wenn `_lastProcessedBarTime` oder `_lastLiveBarTime` den geschlossenen Open trägt. Zeilen vor dem sauberen Start können den RJBO-Stand der vorigen Bar tragen.
+
+Alte Zeilen mit `s1Score` und neue Zeilen mit `contract: rjbo2` werden nicht gemischt. RJBO2-Zeilen vor `2026-12-26T22:09:00Z` gehören nicht in die saubere Stichprobe.
+
+## Saubere Stichprobe
+
+Start: `2026-12-26T22:09:00Z`, 26. Dezember 2026, 23:09 Wien. Das ist der gemeldete Start nach dem 1-Bar-Fix. Die Parität einer Bar um 23:10 Wien zwischen RJBO-Snapshot und JSONL ist ein Live-Bericht von ALTrading, hier nicht neu ausgezählt.
+
+Gemeldeter Stand am 27. Dezember 2026, 13:57 Wien, nur `complete: true`, `trigger` `1m`, `contract` `rjbo2`, ab dem Start:
+
+- 371 Zeilen, 0 Duplikate, 0 `rjboStale`
+- Lücken: 01:11 bis 09:30 Wien, und 11:05 bis 11:07 Wien
+- Phase: Idle 202, Run 109, Probe 23, Approach 21, Break 16
+- Decision: None 202, Unresolved 136, Breakout 30, Rotation 3
+- EvidenceQuality: Full 221, Partial 150
+
+Diese Verteilung ist noch keine Hypothesenzählung. Rotation ist selten. Unresolved und Partial sind häufig. Abschnitt 8 bleibt deshalb uneingefroren.
+
+Der Offline-Audit vom 27. Dezember 2026, 09:33 Wien, ist ebenfalls ein Bericht: RawScore und DecisionEngine ohne Abweichung, Drift Normal. Feature #12 fehlte auf 95,2 Prozent der Live-Zeilen, Feature #22 auf 89,0 Prozent. Das erklärt einen Teil von Partial und Unresolved. Die Regeln werden deswegen nicht gelockert.
+
+Test C um 01:00 Wien am 27. Dezember: SessionKey wechselte, die JSONL-Zeilen danach waren `complete: true`. Der direkte Nachweis, dass `EventWeights` beim nächsten Wechsel mit 0,7 gedämpft und gespeichert werden, steht noch aus. `NEff` ist die ungewichtete Event-Zahl.
+
+Am 27. Dezember, 13:53 Wien, meldete die Kalibrierungsdatei `NEff` 7 nach dem Laufzeit-Speichern aus PR #28.
 
 ## Was noch fehlt
 
-1. RJBO2 hängt die Linien 7 bis 11 an: `Decision`, `Phase`, `Boundary`, `Decision Marker`, `Evidence Quality`.
-2. Eine Live-Zeile zeigt dieselben Werte wie das RJBO2-Fenster.
-3. Danach werden die Leseregeln aus Abschnitt 8 von `docs/RJBO2-PLAN.md` eingefroren, als neues Dokument.
-4. Erst auf der neuen Stichprobe wird gezählt. Schwellen werden nicht an derselben Stichprobe nachgezogen.
+1. Die Stichprobe weiterlaufen lassen. Mehrere Tage mit Europa- und US-Session. Die bisherige Verteilung reicht nicht zum Einfrieren.
+2. Am 28. Dezember 2026, 01:00 Wien, in der Kalibrierungsdatei prüfen, dass `EventWeights` mit 0,7 gedämpft und gespeichert sind.
+3. Danach die Leseregeln aus Abschnitt 8 von `docs/RJBO2-PLAN.md` einfrieren, als neues Dokument, und erst dann zählen.
+4. Test A auf MNQ oder MES nach dem Jahreswechsel, wenn die Futures wieder laufen.
 
 Die RJBO2-README und der User Guide beschreiben die untere Kante noch mit dem Stand vor dem Fix vom 26. Dezember 2026. Für die Forschung gilt der Code: hoher BreakoutScore heißt Breakout, tiefer BreakoutScore heißt Rotation, an beiden Kanten.
 
@@ -54,5 +91,7 @@ Die RJBO2-README und der User Guide beschreiben die untere Kante noch mit dem St
 
 - Keine Order, kein Hebel, kein Zugriff auf das AI-Subaccount.
 - Keine Regel aus `s1Score` auf eine RJBO2-Zeile anwenden.
+- RJBO2-Zeilen vor `2026-12-26T22:09:00Z` nicht in die saubere Stichprobe nehmen.
 - Abschnitt 8 von `docs/RJBO2-PLAN.md` nicht als eingefrorene Regel lesen.
-- Keine Schwelle ändern, weil eine kurze Stichprobe so aussieht.
+- Keine Schwelle ändern, weil diese kurze Stichprobe so aussieht.
+- Die gemeldeten 371 Zeilen nicht als Beleg für H1 bis H4 lesen.

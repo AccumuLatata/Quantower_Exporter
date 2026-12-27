@@ -1,6 +1,6 @@
 # Plan: Exporter fuer geschlossene Indikatorstaende
 
-Stand 26. Dezember 2026. Der Exporter sendet keine Orders. Welches Forschungsdokument gilt, steht in [STAND.md](STAND.md).
+Stand 27. Dezember 2026. Der Exporter sendet keine Orders. Welches Forschungsdokument gilt, steht in [STAND.md](STAND.md).
 
 ## Warum innerhalb von Quantower
 
@@ -34,7 +34,7 @@ Alter RJBO, `contract` `rjbo-v5`: Linie 0 `S1 Score`, Linie 1 `S2 Score`, Linie 
 
 RJBO2, `contract` `rjbo2`: Linie 0 `Decision Confidence`, Linie 1 `Diagnostic Score`, Linie 5 `Phase Active`, Linie 6 `Breakout Score`. Geschrieben werden `confidence`, `diagnosticScore`, `phaseActive` und `breakoutScore`. `s1Score`, `s2Score` und `zoneActive` bleiben leer.
 
-Decision, Phase, Boundary, Marker und EvidenceQuality liest der Exporter erst, wenn RJBO2 sie als Linien 7 bis 11 mit den Namen `Decision`, `Phase`, `Boundary`, `Decision Marker` und `Evidence Quality` veroeffentlicht. Die Codes stehen in [RJBO2-PLAN.md](RJBO2-PLAN.md), Abschnitt 7.1. Bis dahin bleibt `contract` auf `rjbo2`, `contractReady` ist falsch, und die Zeile ist nicht `complete`.
+RJBO2 veroeffentlicht Decision, Phase, Boundary, Marker und EvidenceQuality auf den Linien 7 bis 11 mit den Namen `Decision`, `Phase`, `Boundary`, `Decision Marker` und `Evidence Quality`. Die Codes stehen in [RJBO2-PLAN.md](RJBO2-PLAN.md), Abschnitt 7.1. Fehlen diese Linien oder tragen sie keinen erlaubten Code, bleibt `contract` auf `rjbo2`, `contractReady` ist falsch, und die Zeile ist nicht `complete`.
 
 Sind die Liniennamen unbekannt, bleibt `contract` leer und die Zeile ist nicht `complete`.
 
@@ -58,15 +58,15 @@ Eine Zeile ist `complete`, wenn RJBO gefunden wurde, `rjbo.contractReady` wahr i
 
 ## Einbau auf ALTrading
 
-1. Quantower ist Version 1.147.17 unter `C:\Quantower\TradingPlatform\v1.147.17`.
-2. Auf ALTrading den API-Pfad suchen. `v1.147.17` enthaelt `TradingPlatform.BusinessLayer.dll` oft nicht; TD Sequential nutzte `v1.147.14`:
+1. Der Quantower-Ordner wechselt. Am 27. Dezember 2026 lief ALTrading auf `v1.147.18`. `v1.147.17` war danach nicht mehr der Installationsordner.
+2. Auf ALTrading den API-Pfad suchen. Der Versionsordner enthaelt `TradingPlatform.BusinessLayer.dll` oft nicht; TD Sequential nutzte `v1.147.14`:
 
 ```powershell
 Get-ChildItem -Path C:\Quantower -Recurse -Filter TradingPlatform.BusinessLayer.dll
 dotnet build src\Exporter.Quantower\Exporter.Quantower.csproj -c Release -p:QuantowerBin="C:\Quantower\TradingPlatform\v1.147.14\bin"
 ```
 
-3. `Exporter.Quantower.dll` aus `src\Exporter.Quantower\bin\Release\net10.0-windows\` muss deutlich groesser als 4 KB sein. Dann `Exporter.Quantower.dll`, `Exporter.Core.dll` und `TDSequential.Engine.dll` nach `C:\Quantower\Settings\Scripts\Indicators\` kopieren. Liegt eine aeltere `Exporter.Core.dll` unter `C:\Quantower\TradingPlatform\v1.147.17\bin\`, dieselbe neue Datei auch dorthin kopieren. `ElliottWave.Core.dll` nicht ersetzen. Im Indikator-Dialog nach `BTC Closed Exporter` suchen, nicht unter Custom Scripts.
+3. `Exporter.Quantower.dll` aus `src\Exporter.Quantower\bin\Release\net10.0-windows\` muss deutlich groesser als 4 KB sein. Dann `Exporter.Quantower.dll`, `Exporter.Core.dll` und `TDSequential.Engine.dll` nach `C:\Quantower\Settings\Scripts\Indicators\` kopieren. Liegt eine aeltere `Exporter.Core.dll` im `bin`-Ordner der laufenden Quantower-Version, dieselbe neue Datei auch dorthin kopieren. `ElliottWave.Core.dll` nicht ersetzen. Im Indikator-Dialog nach `BTC Closed Exporter` suchen, nicht unter Custom Scripts.
 4. Quantower neu starten oder die Indikatoren neu laden.
 5. Auf den 1m-Chart `BTC Closed Exporter` legen. Der 1m-Zeitraum liest RJBO.
 6. Auf den 5m-Chart denselben Indikator legen. Der 5m-Zeitraum rechnet Trend Counter.
@@ -79,7 +79,7 @@ Die Rolle-Einstellung darf falsch stehen. Der Chartzeitraum entscheidet, damit e
 Nach den ersten Live-Schluessen:
 
 - Die Datei `C:\Users\frich\Documents\QuantowerExport\btc-closed.jsonl` waechst.
-- Eine 1m-Zeile zeigt denselben Vertrag wie der Chart. Beim alten RJBO sind das S1-Score und Zone Active. Bei RJBO2 sind das Confidence, Diagnostic Score, Phase Active und Breakout Score. Decision, Boundary und EvidenceQuality muessen mit dem RJBO2-Fenster uebereinstimmen, sobald die Linien 7 bis 11 da sind.
+- Eine 1m-Zeile zeigt denselben Vertrag wie der Chart derselben geschlossenen Bar. Beim alten RJBO sind das S1-Score und Zone Active. Bei RJBO2 sind das Confidence, Diagnostic Score, Phase Active, Breakout Score, Decision, Phase, Boundary und EvidenceQuality.
 - Eine 5m-Zeile zeigt dieselbe Setup- oder Countdown-Zahl wie der Trend-Counter-Chart.
 - Eine 30m-Zeile zeigt dieselbe gewaehlte Lesart und denselben Invalidierungspreis wie der Elliott-Chart.
 - Es wurde keine Order gesendet.
