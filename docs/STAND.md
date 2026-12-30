@@ -12,6 +12,7 @@ Dieses Blatt sagt, welches Dokument gilt. Die anderen Dokumente bleiben die Quel
 | `docs/EXPORTER.md` | wie eine Zeile in `btc-closed.jsonl` entsteht |
 | `docs/HYPOTHESEN.md` | eingefrorene Lesart der alten RJBO-Stichprobe mit `s1Score` und `zoneActive` |
 | `docs/RJBO2-PLAN.md` | Abgleich mit RJBO2. Abschnitt 8 ist ein Vorschlag und noch nicht eingefroren |
+| `docs/ELLIOTT_SHOWN_PLAN.md` | Shown-Vertrag für Elliott. `Hub.complete` bleibt; Chart-Parität über `elliott.contract` |
 
 `docs/HYPOTHESEN.md` wird nicht auf RJBO2 umgeschrieben. Die alte Stichprobe bleibt geschlossen.
 
@@ -40,6 +41,40 @@ Diese Merges sind auf GitHub geprüft.
 
 `AccumuLatata/RJBO` `main` steht am 27. Dezember 2026 auf `678e541`, nicht mehr auf `2113a0e`. Die RJBO2-Arbeit hat dieses Repo nicht als Forschungsquelle ersetzt.
 
+## Live-Deploy 30. Dezember 2026
+
+Am 30. Dezember 2026 wurde `AccumuLatata/RJBO2` `main` `051e17ce311595c4c778a323b5e35ab587f076d4` auf ALTrading deployt. Inhalt: PR #29 F22 Book-Span-Messung, nur Messung, Scoring bitgleich; PR #30 `AuditLogger.Flush` bei `OnClear`, Append statt Overwrite.
+
+Quantower gestoppt 09:25:43.847 CET (08:25:43.847 UTC). `RJBO.Indicator.dll` kopiert 09:26:12.547 CET. Quantower gestartet 09:26:17 CET (08:26:17 UTC). RJBO2-Init 09:26:28 CET.
+
+`RJBO.Indicator.dll` alt 160256 B, SHA256 `20E6C090DFA5633D0E9851DDA9769E511458364F039F82E1E31EDAEEE09F4746` (Stand `944d1b3`). Neu 171008 B, SHA256 `05E23FC39BF0B44661877B5FC0DDFA5253F781E6108157B09C67BCA3AA8A68EB`.
+
+`btc-closed.jsonl`: letzte Zeile der alten DLL geschrieben 09:25:01.141 CET (Bar-Open 09:24 CET). Erste Zeile der neuen DLL 09:30:00.412 CET (Bar-Open 09:29 CET). Erste neue 1m `complete:true` 09:31:00.400 CET (Bar-Open 09:30 CET). Fehlende 1m-Bars: Bar-Open 09:25-09:28 CET (4 Bars, Neustartlücke). Trennregel für Auswertungen: Zeilen mit Bar-Open >= 30.12.2026 08:29 UTC stammen von `051e17c`, davor von `944d1b3`.
+
+Snapshots: ab 30.12.2026 neue Dateien `RJBO_Snapshots_<SYM>_M1_2026-12-30_schema2.csv` mit 222 Spalten (195 alt + Book-Span/F22 + Full*). Erste Live-Zeilen: MNQH7 09:29:00 CET, MESH7 09:29:00 CET, BTC/USDT 09:37:00 CET. Beim Laden geschriebene Historienzeilen haben leere Messspalten.
+
+Kalibrierung vorher/nachher je `NEff` 50, Confidence 0.8333 (BTC, MNQH7, MESH7), nicht zurückgesetzt.
+
+Auf ALTrading steht das Deploy-Protokoll unter `C:\Users\frich\AppData\Local\RJBO2\DEPLOY_LOG.md`.
+
+Nächster Schritt laut Plan: Phase 2 Messung (mindestens 2 volle Sessions plus erste normale Januarwoche, strikt je Symbol und Phase). Keine Verhaltensänderung an #22 vor Florians Entscheidung.
+
+## Elliott-Shown, drei Fenster
+
+`complete` für RJBO2 bleibt wie bisher: RJBO gefunden, `contractReady`, Orderflow, Elliott veröffentlicht, kein Stand veraltet. Geschriebenes `complete: true` nicht neu berechnen.
+
+Elliott-Felder als Chart-Parität (Shown, Hold, Szenario) nur lesen, wenn `elliott.contract` gleich `shown-v1` ist und `elliott.source` einer von `proposal`, `held`, `scenario` ist. Fehlt das, sind die Elliott-Felder kein Beleg für den Chart.
+
+Der Cutoff `2026-12-30T08:26:00Z` (30.12.2026, 09:26 CET) ist die gemeldete Betriebszeit des EW-DLL-Tauschs auf ALTrading, kein Git-SHA. EW `293c3f4` ist der 28.12. `T_exporter` bleibt Platzhalter, bis Quantower nach dem Exporter-DLL-Copy wieder läuft und die Uhr nachgetragen ist.
+
+| Fenster | Zeit | Zählen |
+|---|---|---|
+| A | `writtenUtc < 2026-12-30T08:26:00Z` | Elliott ist Vorschlag (alte EW-DLL, Build 24.12.). Alte RJBO-Stichprobe bleibt `HYPOTHESEN.md` |
+| B | `08:26:00Z ≤ writtenUtc < T_exporter` | EW Hold-fähig, Exporter noch Choose. Nicht als Shown-Stichprobe. RJBO2 weiter über das geschriebene `complete: true` |
+| C | `writtenUtc ≥ T_exporter` und `elliott.contract == shown-v1` | einzige Stichprobe für Hold, Szenario und Chart-Parität |
+
+Die drei Fenster nicht mischen. Fenster B nicht als Shown lesen.
+
 ## Welcher RJBO-Vertrag in der Zeile steht
 
 Der Exporter erkennt den Vertrag am Liniennamen.
@@ -52,7 +87,7 @@ Der Exporter erkennt den Vertrag am Liniennamen.
 
 Bei RJBO2 bleiben `s1Score`, `s2Score` und `zoneActive` leer. Confidence ist kein alter Score.
 
-RJBO2 veröffentlicht die Linien 7 bis 11. Eine RJBO2-Zeile ist `complete`, wenn diese Codes gelesen sind, Orderflow da ist, Elliott veröffentlicht ist und kein Stand veraltet ist.
+RJBO2 veröffentlicht die Linien 7 bis 11. Eine RJBO2-Zeile ist `complete`, wenn diese Codes gelesen sind, Orderflow da ist, Elliott veröffentlicht ist und kein Stand veraltet ist. `complete` verlangt nicht `elliott.contract` und nicht `elliott.source`.
 
 Der 1m-Exporter liest RJBO erst, wenn `_lastProcessedBarTime` oder `_lastLiveBarTime` den geschlossenen Open trägt. Zeilen vor dem sauberen Start können den RJBO-Stand der vorigen Bar tragen.
 
@@ -93,5 +128,7 @@ Die RJBO2-README und der User Guide beschreiben die untere Kante noch mit dem St
 - Keine Regel aus `s1Score` auf eine RJBO2-Zeile anwenden.
 - RJBO2-Zeilen vor `2026-12-26T22:09:00Z` nicht in die saubere Stichprobe nehmen.
 - Abschnitt 8 von `docs/RJBO2-PLAN.md` nicht als eingefrorene Regel lesen.
+- Die Elliott-Fenster A, B und C nicht mischen. Fenster B nicht als Shown lesen.
+- Elliott-Felder ohne `elliott.contract == shown-v1` nicht als Chart-Parität lesen.
 - Keine Schwelle ändern, weil diese kurze Stichprobe so aussieht.
 - Die gemeldeten 371 Zeilen nicht als Beleg für H1 bis H4 lesen.

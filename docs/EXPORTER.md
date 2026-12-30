@@ -42,13 +42,17 @@ Orderflow misst der Exporter selbst ueber `Symbol.NewLast`: Trade-Anzahl, Kaufvo
 
 **Trend Counter, 5m.** TD Sequential legt den Stand nicht auf eine lesbare Linie. Der Exporter rechnet die geschlossenen 5m-Balken mit derselben Engine nach, Kopie von SPEC-1.0. Der laufende Balken bleibt draussen. Ausgegeben werden Setup, Countdown, Recycle und die aktiven TDST-Linien. Die Risk-Linie bleibt gesetzt, solange der geschlossene Balken zwischen ihrem Start und `EndBar` liegt. `riskPrice` und `riskDirection` sind die zuletzt begonnene aktive Risk-Linie. `activeRiskBuy` und `activeRiskSell` bleiben getrennt, falls beide Seiten noch aktiv sind.
 
-**Elliott, 30m.** Der Chart veroeffentlicht die gewaehlte Lesart in `SharedCounts`, aber erst beim Zeichnen. Nach einem 30m-Schluss wartet der Exporter auf weitere Zeichnungen, bis der Stand da ist. Findet der genaue Symbol- und Periodenschluessel nichts, nimmt er den veroeffentlichten 30m-Stand desselben Symbols.
+**Elliott, 30m.** Der Chart veroeffentlicht das `CountSet` in `SharedCounts`, aber erst beim Zeichnen. Der Exporter ruft `CountSet.Shown` auf, dieselbe Vorrangkette wie Chart, Panel und Screener: ausgewaehltes Szenario, sonst Hold, sonst ausgewaehlter Vorschlag. Er rechnet Hold, Szenario und die Phasen-Tabelle nicht nach. `source` kommt nur aus `HoldLabel.Name`. Fehlt `Shown`, bleibt `Choose` (alte DLL), und `elliott.contract` wird nicht auf `shown-v1` gesetzt.
+
+Nach einem 30m-Schluss wartet der Exporter auf weitere Zeichnungen, bis der Stand da ist. Findet der genaue Symbol- und Periodenschluessel nichts, nimmt er den veroeffentlichten 30m-Stand desselben Symbols.
+
+`family`, `direction`, `degree`, `phase`, `status`, `invalidationPrice` und `invalidationRule` sind ab `shown-v1` der Shown-Count. `reading` bleibt der Vorschlags-Schluessel (`LatticeId` oder Slot), nicht `Held.Id`. `source` ist `proposal`, `held` oder `scenario`. `holdLabel` ist der Text von `HoldLabel.Name` (`Proposal`, `Held`, `Held, needs review`, `Held, complete`, `Scenario`). `frozen` steht nur, wenn es wahr ist (Hold needs review, oder ungeloestes Szenario); `Held, complete` ist nicht frozen. `holdNeedsReview` und `scenarioHeld` stehen nur, wenn sie wahr sind (`bool?`, nie `"frozen":false`). `heldSince` ist ISO-8601 UTC aus `Held.HoldTimeUtc`. `scenarioId` bleibt leer, bis EW `SelectedScenarioId` veroeffentlicht.
 
 ## Frische
 
 Ein Stand ist veraltet, wenn seit dem Open seines geschlossenen Balkens mehr als zwei Perioden dieses Indikators vergangen sind. Elliott auf 30m wird also nicht an der 1m-Uhr gemessen.
 
-Eine Zeile ist `complete`, wenn RJBO gefunden wurde, `rjbo.contractReady` wahr ist, Orderflow da ist, Elliott veroeffentlicht ist und kein Stand veraltet ist. Beim alten RJBO ist der Vertrag vollstaendig, sobald die drei alten Linien gelesen sind. Bei RJBO2 ist er erst vollstaendig, wenn die Linien 7 bis 11 erlaubte Codes tragen.
+Eine Zeile ist `complete`, wenn RJBO gefunden wurde, `rjbo.contractReady` wahr ist, Orderflow da ist, Elliott veroeffentlicht ist und kein Stand veraltet ist. Beim alten RJBO ist der Vertrag vollstaendig, sobald die drei alten Linien gelesen sind. Bei RJBO2 ist er erst vollstaendig, wenn die Linien 7 bis 11 erlaubte Codes tragen. `complete` verlangt nicht `elliott.contract` und nicht `elliott.source`. Chart-Paritaet fuer Elliott gilt nur bei `elliott.contract` gleich `shown-v1` und gesetztem `source`.
 
 ## Was der Exporter nicht tut
 
@@ -66,13 +70,14 @@ Get-ChildItem -Path C:\Quantower -Recurse -Filter TradingPlatform.BusinessLayer.
 dotnet build src\Exporter.Quantower\Exporter.Quantower.csproj -c Release -p:QuantowerBin="C:\Quantower\TradingPlatform\v1.147.14\bin"
 ```
 
-3. `Exporter.Quantower.dll` aus `src\Exporter.Quantower\bin\Release\net10.0-windows\` muss deutlich groesser als 4 KB sein. Dann `Exporter.Quantower.dll`, `Exporter.Core.dll` und `TDSequential.Engine.dll` nach `C:\Quantower\Settings\Scripts\Indicators\` kopieren. Liegt eine aeltere `Exporter.Core.dll` im `bin`-Ordner der laufenden Quantower-Version, dieselbe neue Datei auch dorthin kopieren. `ElliottWave.Core.dll` nicht ersetzen. Im Indikator-Dialog nach `BTC Closed Exporter` suchen, nicht unter Custom Scripts.
-4. Quantower neu starten oder die Indikatoren neu laden.
-5. Auf den 1m-Chart `BTC Closed Exporter` legen. Der 1m-Zeitraum liest RJBO.
-6. Auf den 5m-Chart denselben Indikator legen. Der 5m-Zeitraum rechnet Trend Counter.
-7. Auf den 30m-Chart denselben Indikator legen. Der 30m-Zeitraum liest Elliott.
+3. Quantower **vollstaendig beenden**, bevor eine DLL kopiert wird. Nicht nur die Charts schliessen.
+4. `Exporter.Quantower.dll` aus `src\Exporter.Quantower\bin\Release\net10.0-windows\` muss deutlich groesser als 4 KB sein. Dann `Exporter.Quantower.dll`, `Exporter.Core.dll` und `TDSequential.Engine.dll` nach `C:\Quantower\Settings\Scripts\Indicators\` kopieren. Liegt eine aeltere `Exporter.Core.dll` im `bin`-Ordner der laufenden Quantower-Version, dieselbe neue Datei auch dorthin kopieren. `ElliottWave.Core.dll` nicht ersetzen. Im Indikator-Dialog nach `BTC Closed Exporter` suchen, nicht unter Custom Scripts.
+5. Quantower neu starten. Uhr notieren: Quantower zu, Copy fertig, Quantower wieder oben. Das ist `T_exporter` in [STAND.md](STAND.md), UTC und Wien. Den API-Pfad neu suchen. Am 27. Dezember 2026 war der Ordner `v1.147.18`.
+6. Auf den 1m-Chart `BTC Closed Exporter` legen. Der 1m-Zeitraum liest RJBO.
+7. Auf den 5m-Chart denselben Indikator legen. Der 5m-Zeitraum rechnet Trend Counter.
+8. Auf den 30m-Chart denselben Indikator legen. Der 30m-Zeitraum liest Elliott.
 Die Rolle-Einstellung darf falsch stehen. Der Chartzeitraum entscheidet, damit ein 5m-Schluss RJBO nicht ueberschreibt und ein 30m-Schluss Elliott nicht auslaesst.
-8. Ausgabeordner bleibt `C:\Users\frich\Documents\QuantowerExport`.
+9. Ausgabeordner bleibt `C:\Users\frich\Documents\QuantowerExport`.
 
 ## Abnahme
 
@@ -81,7 +86,7 @@ Nach den ersten Live-Schluessen:
 - Die Datei `C:\Users\frich\Documents\QuantowerExport\btc-closed.jsonl` waechst.
 - Eine 1m-Zeile zeigt denselben Vertrag wie der Chart derselben geschlossenen Bar. Beim alten RJBO sind das S1-Score und Zone Active. Bei RJBO2 sind das Confidence, Diagnostic Score, Phase Active, Breakout Score, Decision, Phase, Boundary und EvidenceQuality.
 - Eine 5m-Zeile zeigt dieselbe Setup- oder Countdown-Zahl wie der Trend-Counter-Chart.
-- Eine 30m-Zeile zeigt dieselbe gewaehlte Lesart und denselben Invalidierungspreis wie der Elliott-Chart.
+- Eine 30m-Zeile zeigt dieselbe Shown-Lesart und denselben Invalidierungspreis wie der Elliott-Chart. `source` unterscheidet Hold von Vorschlag. `reading` ist der Vorschlags-Schluessel.
 - Es wurde keine Order gesendet.
 
 ## Danach

@@ -38,13 +38,15 @@ internal static class ElliottSharedReader
         slice.Version = shared.GetType().GetProperty("Version")?.GetValue(shared) as long? ?? 0;
         slice.Reading = string.IsNullOrWhiteSpace(latticeId) ? slot?.ToString() : latticeId;
 
-        object? pattern = Choose(counts, latticeId, slot);
-        if (pattern is null)
+        ElliottShownResolution resolved = ElliottShownResolver.Resolve(counts, latticeId, slot);
+        ElliottShownResolver.ApplyMetadata(slice, resolved);
+        if (resolved.Pattern is null)
         {
             slice.MissingReason = "Die gewaehlte Elliott-Lesart ist leer.";
             return slice;
         }
 
+        object pattern = resolved.Pattern;
         slice.Published = true;
         slice.Family = pattern.GetType().GetProperty("Family")?.GetValue(pattern)?.ToString();
         slice.Direction = pattern.GetType().GetProperty("Direction")?.GetValue(pattern)?.ToString();
@@ -110,23 +112,4 @@ internal static class ElliottSharedReader
 
     private static string Text(object item, string property) =>
         item.GetType().GetProperty(property)?.GetValue(item)?.ToString() ?? "";
-
-    private static object? Choose(object? counts, string? latticeId, object? slot)
-    {
-        if (counts is null)
-            return null;
-
-        if (!string.IsNullOrWhiteSpace(latticeId))
-        {
-            MethodInfo? byChoice = counts.GetType().GetMethod("Choose", [typeof(string)]);
-            return byChoice?.Invoke(counts, [latticeId]);
-        }
-
-        if (slot is null)
-            return counts.GetType().GetProperty("Primary")?.GetValue(counts);
-
-        MethodInfo? bySlot = counts.GetType().GetMethods()
-            .FirstOrDefault(method => method.Name == "Choose" && method.GetParameters().Length == 1 && method.GetParameters()[0].ParameterType == slot.GetType());
-        return bySlot?.Invoke(counts, [slot]);
-    }
 }
