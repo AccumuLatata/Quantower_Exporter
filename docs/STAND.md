@@ -43,6 +43,9 @@ Diese Merges sind auf GitHub geprüft.
 | `AccumuLatata/EW` | `c3b19ef`, PR #112 | `Clear` → `ClearAction`, CS0108 |
 | `AccumuLatata/EW` | `d0d507b`, PR #115 | Perf-Tests außerhalb der CI |
 | `AccumuLatata/Quantower_Exporter` | `d6482b6`, PR #5 | Quantower-API-Pfadsuche im csproj, nur Build |
+| `AccumuLatata/RJBO2` | `b595cc2`, PR #31 | F22-Plan v1.2: `docs/F22_IMPLEMENTATION_PLAN.md` |
+| `AccumuLatata/RJBO2` | `33ed6c4`, PR #32 | F22-S1 Messung, Scoring bitgleich. 234 Spalten, `BarTime` |
+| `AccumuLatata/RJBO2` | `f5cd517`, PR #33 | Tests-only, kein Redeploy |
 
 `AccumuLatata/RJBO` `main` steht am 27. Dezember 2026 auf `678e541`, nicht mehr auf `2113a0e`. Die RJBO2-Arbeit hat dieses Repo nicht als Forschungsquelle ersetzt.
 
@@ -56,7 +59,7 @@ Quantower gestoppt 09:25:43.847 CET (08:25:43.847 UTC). `RJBO.Indicator.dll` kop
 
 `btc-closed.jsonl`: letzte Zeile der alten DLL geschrieben 09:25:01.141 CET (Bar-Open 09:24 CET). Erste Zeile der neuen DLL 09:30:00.412 CET (Bar-Open 09:29 CET). Erste neue 1m `complete:true` 09:31:00.400 CET (Bar-Open 09:30 CET). Fehlende 1m-Bars: Bar-Open 09:25-09:28 CET (4 Bars, Neustartlücke). Trennregel für Auswertungen: Zeilen mit Bar-Open >= 30.12.2026 08:29 UTC stammen von `051e17c`, davor von `944d1b3`.
 
-Snapshots: ab 30.12.2026 neue Dateien `RJBO_Snapshots_<SYM>_M1_2026-12-30_schema2.csv` mit 222 Spalten (195 alt + Book-Span/F22 + Full*). Erste Live-Zeilen: MNQH7 09:29:00 CET, MESH7 09:29:00 CET, BTC/USDT 09:37:00 CET. Beim Laden geschriebene Historienzeilen haben leere Messspalten.
+Snapshots: ab 30.12.2026 neue Dateien `RJBO_Snapshots_<SYM>_M1_2026-12-30_schema2.csv` mit 222 Spalten (195 alt + Book-Span/F22 + Full*). Erste Live-Zeilen: MNQH7 09:29:00 CET, MESH7 09:29:00 CET, BTC/USDT 09:37:00 CET. Beim Laden geschriebene Historienzeilen haben leere Messspalten. Ab `T_S1` 234 Spalten, siehe unten.
 
 Kalibrierung vorher/nachher je `NEff` 50, Confidence 0.8333 (BTC, MNQH7, MESH7), nicht zurückgesetzt.
 
@@ -95,6 +98,33 @@ Hashes (SHA256):
 | `ElliottWave.Core.dll` | `E5E4001851B882292F643A6C42F99052716ED8D02B8EF16CBFBB54BD719C4B20` |
 | `ElliottWave.Quantower.dll` | `0A109847131F218B6A10B3E6A50F1BA0F26A4F4C7D7495E7E209867ECD96FC20` |
 | `ElliottWave.Quantower.Panel.dll` | `1F3E6A1B5012CDB9A80DA8A3DB6D82946F7771A3483B6ED995DD0B47ABE6C3B3` |
+
+Vollprotokoll: `C:\Users\frich\AppData\Local\RJBO2\DEPLOY_LOG.md` auf ALTrading.
+
+## RJBO2-Deploy F22-S1, 30. Dezember 2026
+
+RJBO2 F22-S1 (Messung, Scoring bitgleich) deployed 30.12.2026 auf ALTrading. `AccumuLatata/RJBO2` `main` `33ed6c4` (PR #32). Tests-only-Nachzug PR #33 steht auf `main` `f5cd517`, kein Redeploy. Plan: `docs/F22_IMPLEMENTATION_PLAN.md` v1.2 (PR #31, `b595cc2`).
+
+`T_S1` = `2026-12-30T22:53:53Z` (23:53:53 CET). Lücke: BTC 1m-Bars mit Bar-Open 23:53–23:55 CET (22:53–22:55 UTC).
+
+`RJBO.Indicator.dll` neu SHA256 `FB6DBFB89AF06993EFACD5967A5C9AA8FD7A6B6348FB93F4B57D7F089D31D2E3`. Vorher `05E23FC39BF0B44661877B5FC0DDFA5253F781E6108157B09C67BCA3AA8A68EB`. Exporter-, EW- und TD-DLLs unverändert.
+
+Snapshots: ab `T_S1` `_schema2`-Dateien mit 234 Spalten. Neu: `BarTime` (Bar-Open UTC, Z) und Full-Book-Band (`FullBandBidSize`, `FullBandAskSize`, `FullBidLevelsDiscarded`, `FullAskLevelsDiscarded`, `FullTestedBoundaryInBook`, `F22FullReason`, `EventStartVah`, `EventStartVal`, `FullBandStartBidSize`, `FullBandStartAskSize`, `F22FullStartReason`). `Timestamp` bleibt die Wanduhren-Schreibzeit.
+
+Nach `T_S1` Snapshots an `btc-closed.jsonl` über `(Symbol, Timeframe, BarTime)` = `triggerClosedBarOpenUtc` / `H1Time` joinen, nicht über `Timestamp` minus 1 Minute.
+
+MNQ/MES `Full*`-Extents vor `T_S1` sind Artefakte (`FullMinBid=1` Placeholder-Levels) — nicht verwenden. Nach `T_S1` gefiltert (Envelope). `Full*`-Serien vor und nach `T_S1` nicht mischen.
+
+Scoring, Evidence (Partial/Full), Schwellen 35/65, `ToleranceTicks`, `DomLevelsCount` und Kalibrierung unverändert. Deshalb kein neuer Schnitt der RJBO2-Stichprobe fürs Zählen.
+
+Partial-Ursache 30.12.: Partial = #22 `boundary_outside_book` (BTC 287/287 gejointe Partial-Zeilen). Verhaltensänderung (#22 nur in Approach verlangt) ist Stufe 2a, erst nach G-JAN (erste normale Januarwoche), je Symbol, mit neuem Schnitt.
+
+| Fenster | Zeit | Lesen |
+|---|---|---|
+| `Full*` vor `T_S1` | vor `2026-12-30T22:53:53Z` | 222 Spalten. MNQ/MES `Full*` Artefakte, nicht verwenden. Join über `Timestamp` minus 1 Minute |
+| `Full*` nach `T_S1` | ab `T_S1`, 234 Spalten | Join `(Symbol, Timeframe, BarTime)` = `triggerClosedBarOpenUtc` / `H1Time`. `Full*` gefiltert (Envelope) |
+
+Die zwei `Full*`-Fenster nicht mischen. Scoring bleibt ohne neuen Schnitt.
 
 Vollprotokoll: `C:\Users\frich\AppData\Local\RJBO2\DEPLOY_LOG.md` auf ALTrading.
 
@@ -171,5 +201,8 @@ Die RJBO2-README und der User Guide beschreiben die untere Kante noch mit dem St
 - Abschnitt 8 von `docs/RJBO2-PLAN.md` nicht als eingefrorene Regel lesen.
 - Die Elliott-Fenster A, B und C nicht mischen. Fenster B nicht als Shown lesen.
 - Elliott-Felder ohne `elliott.contract == shown-v1` nicht als Chart-Parität lesen.
+- `Full*`-Serien vor und nach `T_S1` nicht mischen. MNQ/MES `Full*` vor `T_S1` nicht verwenden.
+- Nach `T_S1` Snapshots nicht über `Timestamp` minus 1 Minute joinen.
+- Keine Verhaltensänderung an #22 vor G-JAN. Stufe 2a erst danach, je Symbol, mit neuem Schnitt.
 - Keine Schwelle ändern, weil diese kurze Stichprobe so aussieht.
 - Die gemeldeten 371 Zeilen nicht als Beleg für H1 bis H4 lesen.
