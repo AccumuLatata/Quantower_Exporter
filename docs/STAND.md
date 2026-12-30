@@ -40,6 +40,24 @@ Diese Merges sind auf GitHub geprüft.
 
 `AccumuLatata/RJBO` `main` steht am 27. Dezember 2026 auf `678e541`, nicht mehr auf `2113a0e`. Die RJBO2-Arbeit hat dieses Repo nicht als Forschungsquelle ersetzt.
 
+## Live-Deploy 30. Dezember 2026
+
+Am 30. Dezember 2026 wurde `AccumuLatata/RJBO2` `main` `051e17ce311595c4c778a323b5e35ab587f076d4` auf ALTrading deployt. Inhalt: PR #29 F22 Book-Span-Messung, nur Messung, Scoring bitgleich; PR #30 `AuditLogger.Flush` bei `OnClear`, Append statt Overwrite.
+
+Quantower gestoppt 09:25:43.847 CET (08:25:43.847 UTC). `RJBO.Indicator.dll` kopiert 09:26:12.547 CET. Quantower gestartet 09:26:17 CET (08:26:17 UTC). RJBO2-Init 09:26:28 CET.
+
+`RJBO.Indicator.dll` alt 160256 B, SHA256 `20E6C090DFA5633D0E9851DDA9769E511458364F039F82E1E31EDAEEE09F4746` (Stand `944d1b3`). Neu 171008 B, SHA256 `05E23FC39BF0B44661877B5FC0DDFA5253F781E6108157B09C67BCA3AA8A68EB`.
+
+`btc-closed.jsonl`: letzte Zeile der alten DLL geschrieben 09:25:01.141 CET (Bar-Open 09:24 CET). Erste Zeile der neuen DLL 09:30:00.412 CET (Bar-Open 09:29 CET). Erste neue 1m `complete:true` 09:31:00.400 CET (Bar-Open 09:30 CET). Fehlende 1m-Bars: Bar-Open 09:25-09:28 CET (4 Bars, Neustartlücke). Trennregel für Auswertungen: Zeilen mit Bar-Open >= 30.12.2026 08:29 UTC stammen von `051e17c`, davor von `944d1b3`.
+
+Snapshots: ab 30.12.2026 neue Dateien `RJBO_Snapshots_<SYM>_M1_2026-12-30_schema2.csv` mit 222 Spalten (195 alt + Book-Span/F22 + Full*). Erste Live-Zeilen: MNQH7 09:29:00 CET, MESH7 09:29:00 CET, BTC/USDT 09:37:00 CET. Beim Laden geschriebene Historienzeilen haben leere Messspalten.
+
+Kalibrierung vorher/nachher je `NEff` 50, Confidence 0.8333 (BTC, MNQH7, MESH7), nicht zurückgesetzt.
+
+Auf ALTrading steht das Deploy-Protokoll unter `C:\Users\frich\AppData\Local\RJBO2\DEPLOY_LOG.md`.
+
+Nächster Schritt laut Plan: Phase 2 Messung (mindestens 2 volle Sessions plus erste normale Januarwoche, strikt je Symbol und Phase). Keine Verhaltensänderung an #22 vor Florians Entscheidung.
+
 ## Welcher RJBO-Vertrag in der Zeile steht
 
 Der Exporter erkennt den Vertrag am Liniennamen.
