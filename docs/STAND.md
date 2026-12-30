@@ -39,6 +39,10 @@ Diese Merges sind auf GitHub geprüft.
 | `AccumuLatata/RJBO2` | `944d1b3`, PR #28 | Live-Kalibrierung wird nach einem gelabelten Live-Event und nach dem Live-Session-Decay gespeichert |
 | `AccumuLatata/Quantower_Exporter` | `ed06dc1`, PR #1 | 1m-Zeile wartet, bis RJBO die geschlossene Bar verarbeitet hat |
 | `AccumuLatata/Quantower_Exporter` | `16f71ea`, PR #3 | Elliott Shown: `contract=shown-v1`, `source` proposal, held oder scenario |
+| `AccumuLatata/EW` | `f70cffc`, PR #113 | W1: `SelectedScenarioId` am Shown, Panel und Narrative nutzen `Shown` |
+| `AccumuLatata/EW` | `c3b19ef`, PR #112 | `Clear` → `ClearAction`, CS0108 |
+| `AccumuLatata/EW` | `d0d507b`, PR #115 | Perf-Tests außerhalb der CI |
+| `AccumuLatata/Quantower_Exporter` | `d6482b6`, PR #5 | Quantower-API-Pfadsuche im csproj, nur Build |
 
 `AccumuLatata/RJBO` `main` steht am 27. Dezember 2026 auf `678e541`, nicht mehr auf `2113a0e`. Die RJBO2-Arbeit hat dieses Repo nicht als Forschungsquelle ersetzt.
 
@@ -62,7 +66,7 @@ Nächster Schritt laut Plan: Phase 2 Messung (mindestens 2 volle Sessions plus e
 
 ## Exporter-Deploy E1, 30. Dezember 2026
 
-Exporter E1 `16f71ea` (PR #3) deployed 30.12.2026. EW-DLLs unverändert (Hold-Build vom 29.12.). W1 (EW #113) NICHT deployed; `scenarioId` und `heldSince` fehlen, bis W1 live ist.
+Exporter E1 `16f71ea` (PR #3) deployed 30.12.2026. EW-DLLs unverändert (Hold-Build vom 29.12.). W1 (EW #113) NICHT deployed; `scenarioId` und `heldSince` fehlen, bis W1 live ist (Stand 16:39 CET; W1 seit T_ew live, siehe unten).
 
 `T_exporter` = `2026-12-30T15:39:51Z` (16:39:51 CET), Start von Quantower mit Exporter `16f71ea`. Fenster C beginnt damit bei der ersten 1m-Zeile mit Bar-Open >= `2026-12-30T15:42:00Z` (erste neue Zeile; Lücke Bar-Open 15:39–15:41 UTC, 3 Bars). Erste `complete:true` shown-v1-Zeile: Bar-Open 15:44 UTC.
 
@@ -73,6 +77,24 @@ Hashes (SHA256):
 | `Exporter.Quantower.dll` | `B53A8B62AD89B99F935AF98F326E2F4B72587C0A9FA9ECFAA86AB0B45E3C6F22` |
 | `Exporter.Core.dll` | `2859D35DDB21229EE987E73DA889D0B808D87675172A06E92F4322F8A74E17E5` |
 | `TDSequential.Engine.dll` | `47E61AB74E19E1EC8012FBED6266D901950D36A3D5CB7D9A7256733CC11553A6` |
+
+Vollprotokoll: `C:\Users\frich\AppData\Local\RJBO2\DEPLOY_LOG.md` auf ALTrading.
+
+## EW-Deploy W1, 30. Dezember 2026
+
+EW `f70cffc` deployed 30.12.2026. `T_ew` = `2026-12-30T16:26:27Z` (17:26:27 CET), Start von Quantower mit den neuen EW-DLLs.
+
+Lücke Bar-Open 16:26–16:28 UTC (3 Bars). Erste neue Zeile Bar-Open 16:29 UTC. Erste `complete:true` Bar-Open 16:30 UTC.
+
+Ab `T_ew` können `scenarioId` und `heldSince` in shown-v1-Zeilen erscheinen (nur bei aktivem Hold oder Szenario). Bis zum Deploy-Zeitpunkt waren alle Zeilen `source=proposal`. Exporter und RJBO unverändert.
+
+Hashes (SHA256):
+
+| Datei | SHA256 |
+|---|---|
+| `ElliottWave.Core.dll` | `E5E4001851B882292F643A6C42F99052716ED8D02B8EF16CBFBB54BD719C4B20` |
+| `ElliottWave.Quantower.dll` | `0A109847131F218B6A10B3E6A50F1BA0F26A4F4C7D7495E7E209867ECD96FC20` |
+| `ElliottWave.Quantower.Panel.dll` | `1F3E6A1B5012CDB9A80DA8A3DB6D82946F7771A3483B6ED995DD0B47ABE6C3B3` |
 
 Vollprotokoll: `C:\Users\frich\AppData\Local\RJBO2\DEPLOY_LOG.md` auf ALTrading.
 
@@ -92,7 +114,7 @@ Fenster C beginnt damit bei der ersten 1m-Zeile mit Bar-Open >= `2026-12-30T15:4
 | B | `08:26:00Z ≤ writtenUtc < 2026-12-30T15:39:51Z` | EW Hold-fähig, Exporter noch Choose. Nicht als Shown-Stichprobe. RJBO2 weiter über das geschriebene `complete: true` |
 | C | `writtenUtc ≥ 2026-12-30T15:39:51Z` und `elliott.contract == shown-v1` | einzige Stichprobe für Hold, Szenario und Chart-Parität |
 
-Die drei Fenster nicht mischen. Fenster B nicht als Shown lesen.
+Die drei Fenster nicht mischen. Fenster B nicht als Shown lesen. Fenster C bleibt ab `T_exporter`; Zeilen ab `T_ew` tragen zusätzlich die W1-Szenario-Id.
 
 ## Welcher RJBO-Vertrag in der Zeile steht
 
