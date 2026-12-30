@@ -72,7 +72,7 @@ dotnet build src\Exporter.Quantower\Exporter.Quantower.csproj -c Release -p:Quan
 
 3. Quantower **vollstaendig beenden**, bevor eine DLL kopiert wird. Nicht nur die Charts schliessen.
 4. `Exporter.Quantower.dll` aus `src\Exporter.Quantower\bin\Release\net10.0-windows\` muss deutlich groesser als 4 KB sein. Dann `Exporter.Quantower.dll`, `Exporter.Core.dll` und `TDSequential.Engine.dll` nach `C:\Quantower\Settings\Scripts\Indicators\` kopieren. Liegt eine aeltere `Exporter.Core.dll` im `bin`-Ordner der laufenden Quantower-Version, dieselbe neue Datei auch dorthin kopieren. `ElliottWave.Core.dll` nicht ersetzen. Im Indikator-Dialog nach `BTC Closed Exporter` suchen, nicht unter Custom Scripts.
-5. Quantower neu starten. Uhr notieren: Quantower zu, Copy fertig, Quantower wieder oben. Das ist `T_exporter` in [STAND.md](STAND.md), UTC und Wien. Den API-Pfad neu suchen. Am 27. Dezember 2026 war der Ordner `v1.147.18`.
+5. Quantower neu starten. Uhr notieren: Quantower zu, Copy fertig, Quantower wieder oben. Das ist `T_exporter` in [STAND.md](STAND.md), UTC und Wien. Den API-Pfad neu suchen. Am 27. Dezember 2026 war der Ordner `v1.147.18`. Beim E1-Deploy am 30. Dezember 2026: `T_exporter` = `2026-12-30T15:39:51Z` (16:39:51 CET), Start von Quantower mit Exporter `16f71ea`. Fenster C: erste 1m-Zeile Bar-Open >= `2026-12-30T15:42:00Z` (Lücke Bar-Open 15:39–15:41 UTC, 3 Bars); erste `complete:true` shown-v1-Zeile Bar-Open 15:44 UTC.
 6. Auf den 1m-Chart `BTC Closed Exporter` legen. Der 1m-Zeitraum liest RJBO.
 7. Auf den 5m-Chart denselben Indikator legen. Der 5m-Zeitraum rechnet Trend Counter.
 8. Auf den 30m-Chart denselben Indikator legen. Der 30m-Zeitraum liest Elliott.

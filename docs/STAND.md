@@ -38,6 +38,7 @@ Diese Merges sind auf GitHub geprüft.
 | `AccumuLatata/RJBO2` | `0ef087a`, PR #27 | Docht durch VAL oder VAH zählt als Approach. `btcM1.ToleranceTicks` bleibt 20 |
 | `AccumuLatata/RJBO2` | `944d1b3`, PR #28 | Live-Kalibrierung wird nach einem gelabelten Live-Event und nach dem Live-Session-Decay gespeichert |
 | `AccumuLatata/Quantower_Exporter` | `ed06dc1`, PR #1 | 1m-Zeile wartet, bis RJBO die geschlossene Bar verarbeitet hat |
+| `AccumuLatata/Quantower_Exporter` | `16f71ea`, PR #3 | Elliott Shown: `contract=shown-v1`, `source` proposal, held oder scenario |
 
 `AccumuLatata/RJBO` `main` steht am 27. Dezember 2026 auf `678e541`, nicht mehr auf `2113a0e`. Die RJBO2-Arbeit hat dieses Repo nicht als Forschungsquelle ersetzt.
 
@@ -59,19 +60,37 @@ Auf ALTrading steht das Deploy-Protokoll unter `C:\Users\frich\AppData\Local\RJB
 
 Nächster Schritt laut Plan: Phase 2 Messung (mindestens 2 volle Sessions plus erste normale Januarwoche, strikt je Symbol und Phase). Keine Verhaltensänderung an #22 vor Florians Entscheidung.
 
+## Exporter-Deploy E1, 30. Dezember 2026
+
+Exporter E1 `16f71ea` (PR #3) deployed 30.12.2026. EW-DLLs unverändert (Hold-Build vom 29.12.). W1 (EW #113) NICHT deployed; `scenarioId` und `heldSince` fehlen, bis W1 live ist.
+
+`T_exporter` = `2026-12-30T15:39:51Z` (16:39:51 CET), Start von Quantower mit Exporter `16f71ea`. Fenster C beginnt damit bei der ersten 1m-Zeile mit Bar-Open >= `2026-12-30T15:42:00Z` (erste neue Zeile; Lücke Bar-Open 15:39–15:41 UTC, 3 Bars). Erste `complete:true` shown-v1-Zeile: Bar-Open 15:44 UTC.
+
+Hashes (SHA256):
+
+| Datei | SHA256 |
+|---|---|
+| `Exporter.Quantower.dll` | `B53A8B62AD89B99F935AF98F326E2F4B72587C0A9FA9ECFAA86AB0B45E3C6F22` |
+| `Exporter.Core.dll` | `2859D35DDB21229EE987E73DA889D0B808D87675172A06E92F4322F8A74E17E5` |
+| `TDSequential.Engine.dll` | `47E61AB74E19E1EC8012FBED6266D901950D36A3D5CB7D9A7256733CC11553A6` |
+
+Vollprotokoll: `C:\Users\frich\AppData\Local\RJBO2\DEPLOY_LOG.md` auf ALTrading.
+
 ## Elliott-Shown, drei Fenster
 
 `complete` für RJBO2 bleibt wie bisher: RJBO gefunden, `contractReady`, Orderflow, Elliott veröffentlicht, kein Stand veraltet. Geschriebenes `complete: true` nicht neu berechnen.
 
 Elliott-Felder als Chart-Parität (Shown, Hold, Szenario) nur lesen, wenn `elliott.contract` gleich `shown-v1` ist und `elliott.source` einer von `proposal`, `held`, `scenario` ist. Fehlt das, sind die Elliott-Felder kein Beleg für den Chart.
 
-Der Cutoff `2026-12-30T08:26:00Z` (30.12.2026, 09:26 CET) ist die gemeldete Betriebszeit des EW-DLL-Tauschs auf ALTrading, kein Git-SHA. EW `293c3f4` ist der 28.12. `T_exporter` bleibt Platzhalter, bis Quantower nach dem Exporter-DLL-Copy wieder läuft und die Uhr nachgetragen ist.
+Der Cutoff `2026-12-30T08:26:00Z` (30.12.2026, 09:26 CET) ist die gemeldete Betriebszeit des EW-DLL-Tauschs auf ALTrading, kein Git-SHA. EW `293c3f4` ist der 28.12. `T_exporter` = `2026-12-30T15:39:51Z` (16:39:51 CET), Start von Quantower mit Exporter `16f71ea`.
+
+Fenster C beginnt damit bei der ersten 1m-Zeile mit Bar-Open >= `2026-12-30T15:42:00Z` (erste neue Zeile; Lücke Bar-Open 15:39–15:41 UTC, 3 Bars). Erste `complete:true` shown-v1-Zeile: Bar-Open 15:44 UTC.
 
 | Fenster | Zeit | Zählen |
 |---|---|---|
 | A | `writtenUtc < 2026-12-30T08:26:00Z` | Elliott ist Vorschlag (alte EW-DLL, Build 24.12.). Alte RJBO-Stichprobe bleibt `HYPOTHESEN.md` |
-| B | `08:26:00Z ≤ writtenUtc < T_exporter` | EW Hold-fähig, Exporter noch Choose. Nicht als Shown-Stichprobe. RJBO2 weiter über das geschriebene `complete: true` |
-| C | `writtenUtc ≥ T_exporter` und `elliott.contract == shown-v1` | einzige Stichprobe für Hold, Szenario und Chart-Parität |
+| B | `08:26:00Z ≤ writtenUtc < 2026-12-30T15:39:51Z` | EW Hold-fähig, Exporter noch Choose. Nicht als Shown-Stichprobe. RJBO2 weiter über das geschriebene `complete: true` |
+| C | `writtenUtc ≥ 2026-12-30T15:39:51Z` und `elliott.contract == shown-v1` | einzige Stichprobe für Hold, Szenario und Chart-Parität |
 
 Die drei Fenster nicht mischen. Fenster B nicht als Shown lesen.
 
