@@ -23,10 +23,12 @@ Get-ChildItem -Path C:\Quantower -Recurse -Filter TradingPlatform.BusinessLayer.
   Select-Object FullName, Length, LastWriteTime
 ```
 
-Dann bauen. Ohne `-p:QuantowerBin` sucht der Build selbst unter `C:\Quantower\TradingPlatform\*\bin` und nimmt die Datei, wenn genau eine gefunden wird. Liegen mehrere Versionen mit dieser DLL, `QuantowerBin` auf den `bin`-Ordner der gewollten Datei setzen:
+Dann bauen. Ohne `-p:QuantowerDll` oder `-p:QuantowerBin` sucht der Build unter `C:\Quantower\TradingPlatform\*\bin` und nimmt bei mehreren Versionsordnern die hoechste Version (`vMAJOR.MINOR.PATCH`). Ein bestimmter Ordner bleibt optional:
 
 ```powershell
-dotnet build src\Exporter.Quantower\Exporter.Quantower.csproj -c Release -p:QuantowerBin="C:\Quantower\TradingPlatform\v1.147.14\bin"
+dotnet build src\Exporter.Quantower\Exporter.Quantower.csproj -c Release
+# optional:
+# dotnet build src\Exporter.Quantower\Exporter.Quantower.csproj -c Release -p:QuantowerBin="C:\Quantower\TradingPlatform\v1.147.14\bin"
 ```
 
 Wenn die API-DLL fehlt, bricht der Build jetzt ab. Eine erfolgreiche `Exporter.Quantower.dll` liegt unter `src\Exporter.Quantower\bin\Release\net10.0-windows\` und ist deutlich groesser als 4 KB. 4 KB bedeutet, dass der Indikator nicht einkompiliert wurde und in Quantower nicht erscheint.

@@ -9,21 +9,61 @@
     <AllowEmptyQuantower Condition="'$(AllowEmptyQuantower)' == '' AND '$(OS)' != 'Windows_NT'">true</AllowEmptyQuantower>
     <QuantowerSearchRoot Condition="'$(QuantowerSearchRoot)' == ''">C:\Quantower\TradingPlatform</QuantowerSearchRoot>
     <QuantowerBin Condition="'$(QuantowerBin)' == ''">$(QUANTOWER_BIN)</QuantowerBin>
+    <QuantowerDll Condition="'$(QuantowerDll)' == '' AND '$(QuantowerBin)' != ''">$([System.IO.Path]::Combine('$(QuantowerBin)', 'TradingPlatform.BusinessLayer.dll'))</QuantowerDll>
   </PropertyGroup>
 
+  <!--
+    Glob expansion works (the items below list real files). Copying @(items) into a
+    PropertyGroup during evaluation does not: MSBuild stores the literal transform
+    `@(_QuantowerApiCandidate->'%(Identity)')` because the property pass runs before
+    items are expanded. Exists('$(QuantowerDll)') then looks for that literal string
+    and fails, while the Error task later expands @() and prints the real path.
+    Resolve the chosen path and Exists() inside a Target, where @() is expanded.
+    -p:QuantowerDll and QUANTOWER_BIN / QuantowerBin still win when that file exists.
+  -->
   <ItemGroup>
     <_QuantowerApiCandidate Include="$(QuantowerSearchRoot)\*\bin\TradingPlatform.BusinessLayer.dll" />
   </ItemGroup>
 
-  <PropertyGroup>
-    <_FoundQuantowerApi>@(_QuantowerApiCandidate->'%(Identity)')</_FoundQuantowerApi>
-    <QuantowerDll Condition="'$(QuantowerDll)' == '' AND '$(QuantowerBin)' != ''">$([System.IO.Path]::Combine('$(QuantowerBin)', 'TradingPlatform.BusinessLayer.dll'))</QuantowerDll>
-    <QuantowerDll Condition="'$(QuantowerDll)' != '' AND !Exists('$(QuantowerDll)') AND '$(_FoundQuantowerApi)' != '' AND !$(_FoundQuantowerApi.Contains(';'))">$(_FoundQuantowerApi)</QuantowerDll>
-    <QuantowerDll Condition="'$(QuantowerDll)' == '' AND '$(_FoundQuantowerApi)' != '' AND !$(_FoundQuantowerApi.Contains(';'))">$(_FoundQuantowerApi)</QuantowerDll>
-    <QuantowerAvailable Condition="'$(QuantowerDll)' != '' AND Exists('$(QuantowerDll)')">true</QuantowerAvailable>
-  </PropertyGroup>
+  <UsingTask TaskName="PickNewestQuantowerDll" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <Candidates ParameterType="Microsoft.Build.Framework.ITaskItem[]" Required="true" />
+      <Chosen ParameterType="System.String" Output="true" />
+    </ParameterGroup>
+    <Task>
+      <Using Namespace="System.IO" />
+      <Code Type="Fragment" Language="cs"><![CDATA[
+        Chosen = "";
+        if (Candidates != null && Candidates.Length > 0)
+        {
+          string bestPath = null;
+          var bestVersion = new Version(0, 0);
+          foreach (var item in Candidates)
+          {
+            var path = item.GetMetadata("FullPath");
+            if (string.IsNullOrEmpty(path)) path = item.ItemSpec;
+            var folder = Path.GetFileName(Path.GetDirectoryName(Path.GetDirectoryName(path))) ?? "";
+            var parsed = folder.Length > 1 && (folder[0] == 'v' || folder[0] == 'V') && Version.TryParse(folder.Substring(1), out var ver)
+              ? ver : new Version(0, 0);
+            if (bestPath == null || parsed > bestVersion || (parsed == bestVersion && string.Compare(path, bestPath, StringComparison.OrdinalIgnoreCase) > 0))
+            {
+              bestVersion = parsed;
+              bestPath = path;
+            }
+          }
+          Chosen = bestPath ?? "";
+        }
+      ]]></Code>
+    </Task>
+  </UsingTask>
 
-  <Target Name="RequireQuantowerApi" BeforeTargets="BeforeCompile">
+  <Target Name="RequireQuantowerApi" BeforeTargets="ResolveAssemblyReferences;BeforeCompile">
+    <PickNewestQuantowerDll Candidates="@(_QuantowerApiCandidate)" Condition="'$(QuantowerDll)' == ''">
+      <Output TaskParameter="Chosen" PropertyName="QuantowerDll" />
+    </PickNewestQuantowerDll>
+    <PropertyGroup>
+      <QuantowerAvailable Condition="'$(QuantowerDll)' != '' AND Exists('$(QuantowerDll)')">true</QuantowerAvailable>
+    </PropertyGroup>
     <Message
       Condition="'$(QuantowerAvailable)' == 'true'"
       Importance="high"
@@ -31,22 +71,19 @@
     <Error
       Condition="'$(QuantowerAvailable)' != 'true' AND '$(AllowEmptyQuantower)' != 'true'"
       Text="TradingPlatform.BusinessLayer.dll was not found at '$(QuantowerDll)'. Searched $(QuantowerSearchRoot)\*\bin. Run: Get-ChildItem -Path C:\Quantower -Recurse -Filter TradingPlatform.BusinessLayer.dll" />
+    <ItemGroup Condition="'$(QuantowerAvailable)' != 'true'">
+      <Compile Remove="ClosedStateExporter.cs" />
+      <Compile Remove="ChartIndicatorFinder.cs" />
+      <Compile Remove="ElliottSharedReader.cs" />
+    </ItemGroup>
+    <ItemGroup Condition="'$(QuantowerAvailable)' == 'true'">
+      <Reference Include="TradingPlatform.BusinessLayer">
+        <HintPath>$(QuantowerDll)</HintPath>
+        <Private>false</Private>
+      </Reference>
+    </ItemGroup>
   </Target>
-
   <ItemGroup>
     <ProjectReference Include="..\Exporter.Core\Exporter.Core.csproj" />
-  </ItemGroup>
-
-  <ItemGroup Condition="'$(QuantowerAvailable)' != 'true'">
-    <Compile Remove="ClosedStateExporter.cs" />
-    <Compile Remove="ChartIndicatorFinder.cs" />
-    <Compile Remove="ElliottSharedReader.cs" />
-  </ItemGroup>
-
-  <ItemGroup Condition="'$(QuantowerAvailable)' == 'true'">
-    <Reference Include="TradingPlatform.BusinessLayer">
-      <HintPath>$(QuantowerDll)</HintPath>
-      <Private>false</Private>
-    </Reference>
   </ItemGroup>
 </Project>

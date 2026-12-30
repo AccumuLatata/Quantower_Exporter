@@ -63,11 +63,13 @@ Eine Zeile ist `complete`, wenn RJBO gefunden wurde, `rjbo.contractReady` wahr i
 ## Einbau auf ALTrading
 
 1. Der Quantower-Ordner wechselt. Am 27. Dezember 2026 lief ALTrading auf `v1.147.18`. `v1.147.17` war danach nicht mehr der Installationsordner.
-2. Auf ALTrading den API-Pfad suchen. Der Versionsordner enthaelt `TradingPlatform.BusinessLayer.dll` oft nicht; TD Sequential nutzte `v1.147.14`:
+2. Der Build sucht `TradingPlatform.BusinessLayer.dll` unter `C:\Quantower\TradingPlatform\*\bin` (`QuantowerSearchRoot`, Default `C:\Quantower\TradingPlatform`). Liegen mehrere Versionsordner mit dieser Datei, nimmt er den mit der hoechsten Version (`vMAJOR.MINOR.PATCH`, etwa `v1.147.18` vor `v1.147.14`). `-p:QuantowerDll`, `-p:QuantowerBin` oder die Umgebung `QUANTOWER_BIN` haben Vorrang, wenn ein bestimmter Ordner gebraucht wird. Der Versionsordner der laufenden Installation enthaelt die Datei oft nicht; TD Sequential nutzte `v1.147.14`:
 
 ```powershell
 Get-ChildItem -Path C:\Quantower -Recurse -Filter TradingPlatform.BusinessLayer.dll
-dotnet build src\Exporter.Quantower\Exporter.Quantower.csproj -c Release -p:QuantowerBin="C:\Quantower\TradingPlatform\v1.147.14\bin"
+dotnet build src\Exporter.Quantower\Exporter.Quantower.csproj -c Release
+# optional, nur wenn nicht die neueste gefundene Version verwendet werden soll:
+# dotnet build src\Exporter.Quantower\Exporter.Quantower.csproj -c Release -p:QuantowerBin="C:\Quantower\TradingPlatform\v1.147.14\bin"
 ```
 
 3. Quantower **vollstaendig beenden**, bevor eine DLL kopiert wird. Nicht nur die Charts schliessen.
