@@ -2,6 +2,8 @@
 
 Stand 23. Dezember 2026. Das ist Forschung. Keine Order, kein Hebel, kein Zugriff auf das AI-Subaccount.
 
+Elliott in dieser eingefrorenen Stichprobe und alle Elliott-Felder vor `2026-12-30T08:26:00Z` sind der Vorschlag. Hold und Szenario zaehlen erst im Shown-Fenster C (`elliott.contract` gleich `shown-v1`, siehe `docs/STAND.md`). `direction` bleibt die Muster-Richtung, nicht automatisch der uebergeordnete Trend. `reading` ist nicht die Shown-Identitaet.
+
 Die vier Hypothesen unten ersetzen den Bericht des Trading Coach. Dessen Indikatorbeschreibungen bleiben die Quelle. Dessen Long- und Short-Regeln für RJBO sind korrigiert.
 
 ## Feste Leseregeln

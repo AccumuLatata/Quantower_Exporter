@@ -130,11 +130,11 @@ Neue JSONL-Felder unter `rjbo`:
 
 `s1Score`, `s2Score` und `zoneActive` werden für RJBO2 nicht geschrieben. Eine RJBO2-Zeile ohne die Linien 7 bis 11 ist nicht `complete`. Der Grund steht in `missingReason`.
 
-`complete` verlangt weiter: RJBO gefunden, Orderflow auf der geschlossenen Bar, Elliott veröffentlicht, kein Stand veraltet. Dazu kommt `contractReady`.
+`complete` verlangt weiter: RJBO gefunden, Orderflow auf der geschlossenen Bar, Elliott veröffentlicht, kein Stand veraltet. Dazu kommt `contractReady`. `complete` verlangt nicht `elliott.contract` und nicht `elliott.source`.
 
 Der alte RJBO bleibt lesbar, wenn Linie 0 `S1 Score` und Linie 5 `Zone Active` heißt. Dann gelten weiter `s1Score` und `zoneActive`, und nur `docs/HYPOTHESEN.md`. Eine RJBO2-Zeile ohne erlaubte Codes auf den Linien 7 bis 11 wird nicht gezählt.
 
-Die Rolle der Charts bleibt: 1m liest RJBO, 5m rechnet Trend Counter, 30m liest Elliott. Trend Counter und Elliott bleiben unverändert.
+Die Rolle der Charts bleibt: 1m liest RJBO, 5m rechnet Trend Counter, 30m liest Elliott. Trend Counter bleibt unverändert. Elliott-Felder sind additiv (`elliott.contract` `shown-v1`, `elliott.source`); der RJBO2-Linienvertrag ändert sich dadurch nicht.
 
 ### 7.3 Abnahme des Exports
 
