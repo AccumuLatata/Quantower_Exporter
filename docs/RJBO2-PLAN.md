@@ -134,7 +134,7 @@ Neue JSONL-Felder unter `rjbo`:
 
 Der alte RJBO bleibt lesbar, wenn Linie 0 `S1 Score` und Linie 5 `Zone Active` heißt. Dann gelten weiter `s1Score` und `zoneActive`, und nur `docs/HYPOTHESEN.md`. Eine RJBO2-Zeile ohne erlaubte Codes auf den Linien 7 bis 11 wird nicht gezählt.
 
-Die Rolle der Charts bleibt: 1m liest RJBO, 5m rechnet Trend Counter, 30m liest Elliott. Trend Counter bleibt unverändert. Elliott-Felder sind additiv (`elliott.contract` `shown-v1`, `elliott.source`); der RJBO2-Linienvertrag ändert sich dadurch nicht.
+Die Rolle der Charts bleibt: 1m liest RJBO, 5m rechnet Trend Counter, 30m liest Elliott. Trend Counter bleibt unverändert. Elliott-Felder sind additiv (`elliott.contract` `shown-v1`, `elliott.source`); der RJBO2-Linienvertrag ändert sich dadurch nicht. Fenster C (Shown-Stichprobe) gilt ab `T_exporter` `2026-12-30T15:39:51Z`; Trennregel und erste `shown-v1`-Zeile stehen in `docs/STAND.md`.
 
 ### 7.3 Abnahme des Exports
 
