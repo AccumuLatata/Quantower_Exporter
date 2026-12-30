@@ -97,8 +97,8 @@ public static class ElliottShownResolver
             pattern = shownBySlot.Invoke(counts, [slot]);
         else if (shownByString is not null)
             pattern = shownByString.Invoke(counts, [latticeId]);
-        else if (shownBySlot is not null)
-            pattern = shownBySlot.Invoke(counts, [slot]);
+        else
+            pattern = shownBySlot!.Invoke(counts, [slot]);
         return true;
     }
 
@@ -122,10 +122,11 @@ public static class ElliottShownResolver
 
     private static MethodInfo? FindShown(Type type, Type argument)
     {
-        return type.GetMethods(BindingFlags.Public | BindingFlags.Instance)
-            .FirstOrDefault(method => method.Name == "Shown"
-                && method.GetParameters().Length == 1
-                && method.GetParameters()[0].ParameterType.IsAssignableFrom(argument));
+        MethodInfo[] methods = type.GetMethods(BindingFlags.Public | BindingFlags.Instance)
+            .Where(method => method.Name == "Shown" && method.GetParameters().Length == 1)
+            .ToArray();
+        return methods.FirstOrDefault(method => method.GetParameters()[0].ParameterType == argument)
+            ?? methods.FirstOrDefault(method => method.GetParameters()[0].ParameterType.IsAssignableFrom(argument));
     }
 
     private static string? ReadHoldLabel(object counts)
@@ -134,11 +135,14 @@ public static class ElliottShownResolver
         if (holdLabelType is null)
             return null;
 
-        MethodInfo? name = holdLabelType.GetMethods(BindingFlags.Public | BindingFlags.Static)
-            .FirstOrDefault(method => method.Name == "Name"
-                && method.GetParameters().Length == 1
-                && method.GetParameters()[0].ParameterType.IsAssignableFrom(counts.GetType()));
-        return name?.Invoke(null, [counts]) as string;
+        Type countsType = counts.GetType();
+        MethodInfo[] names = holdLabelType.GetMethods(BindingFlags.Public | BindingFlags.Static)
+            .Where(method => method.Name == "Name" && method.GetParameters().Length == 1)
+            .ToArray();
+        MethodInfo? name = names.FirstOrDefault(method => method.GetParameters()[0].ParameterType == countsType)
+            ?? names.FirstOrDefault(method => method.GetParameters()[0].ParameterType.IsAssignableFrom(countsType));
+        object? label = name?.Invoke(null, [counts]);
+        return label as string;
     }
 
     private static bool ReadBool(object target, string property)

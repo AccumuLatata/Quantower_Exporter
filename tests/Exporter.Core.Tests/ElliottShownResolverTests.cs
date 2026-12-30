@@ -7,11 +7,30 @@ namespace ElliottWave
 
 public static class HoldLabel
 {
+    public const string Proposal = "Proposal";
+    public const string Held = "Held";
+    public const string NeedsReview = "Held, needs review";
+    public const string Complete = "Held, complete";
+    public const string Scenario = "Scenario";
+
+    // Mirrors EW: public static string? Name(CountSet counts) — typed to this assembly's CountSet stand-in.
+    public static string? Name(FakeCountSet counts)
+    {
+        ArgumentNullException.ThrowIfNull(counts);
+        return counts.Label;
+    }
+
     public static string? Name(object counts)
     {
         object? label = counts.GetType().GetProperty("Label")?.GetValue(counts);
-        return label as string ?? "Proposal";
+        return label as string ?? Proposal;
     }
+}
+
+public enum CountSlot
+{
+    Primary,
+    Alternate,
 }
 
 public sealed class FakePattern
@@ -32,7 +51,7 @@ public sealed class FakeHeld
 
 public sealed class FakeCountSet
 {
-    public string Label { get; set; } = "Proposal";
+    public string Label { get; set; } = HoldLabel.Proposal;
     public FakePattern? Primary { get; set; }
     public FakePattern? Alternate { get; set; }
     public FakeHeld? Held { get; set; }
@@ -44,7 +63,30 @@ public sealed class FakeCountSet
 
     public FakePattern? Choose(string? choice) => choice == "Alternate" ? Alternate : Primary;
 
+    public FakePattern? Choose(CountSlot slot) => slot == CountSlot.Alternate ? Alternate : Primary;
+
     public FakePattern? Shown(string? choice) => ScenarioPattern ?? (Held is not null ? HeldPattern : Choose(choice));
+
+    public FakePattern? Shown(CountSlot slot) => ScenarioPattern ?? (Held is not null ? HeldPattern : Choose(slot));
+}
+
+/// <summary>
+/// Shown returns the hold while Choose and the flag fields point at Primary.
+/// Proves the resolver calls Shown instead of reimplementing the chart ternary.
+/// </summary>
+public sealed class ShownHoldChoosePrimaryCountSet
+{
+    public string Label { get; set; } = HoldLabel.Held;
+    public FakePattern? Primary { get; set; }
+    public FakePattern? HeldPattern { get; set; }
+    public FakeHeld? Held { get; set; }
+    public FakePattern? ScenarioPattern { get; set; }
+    public bool ScenarioHeld { get; set; }
+    public bool HoldNeedsReview { get; set; }
+
+    public FakePattern? Choose(string? choice) => Primary;
+
+    public FakePattern? Shown(string? choice) => HeldPattern;
 }
 
 public sealed class ChooseOnlyCountSet
@@ -92,6 +134,31 @@ public class ElliottShownResolverTests
         Assert.Equal("Scenario", resolved.HoldLabel);
         Assert.True(resolved.Frozen);
         Assert.Equal("scenario-1", resolved.ScenarioId);
+    }
+
+    [Fact]
+    public void Shown_returning_held_is_used_when_Choose_returns_primary()
+    {
+        var primary = Impulse("Primary", 100);
+        var held = Impulse("HeldImpulse", 90);
+        var counts = new ElliottWave.ShownHoldChoosePrimaryCountSet
+        {
+            Label = "Held",
+            Primary = primary,
+            ScenarioPattern = primary,
+            Held = new ElliottWave.FakeHeld { HoldTimeUtc = new DateTime(2026, 6, 1, 14, 0, 0, DateTimeKind.Utc) },
+            HeldPattern = held
+        };
+
+        ElliottShownResolution resolved = ElliottShownResolver.Resolve(counts, "Primary", null);
+
+        Assert.True(resolved.UsedShown);
+        Assert.Same(held, resolved.Pattern);
+        Assert.NotSame(primary, resolved.Pattern);
+        Assert.Equal(ElliottContract.ShownV1, resolved.Contract);
+        Assert.Equal(ElliottContract.SourceHeld, resolved.Source);
+        Assert.Equal("Held", resolved.HoldLabel);
+        Assert.Null(resolved.Frozen);
     }
 
     [Fact]
@@ -158,10 +225,32 @@ public class ElliottShownResolverTests
         ElliottShownResolution resolved = ElliottShownResolver.Resolve(counts, "Primary", null);
 
         Assert.Same(held, resolved.Pattern);
+        Assert.NotSame(counts.Primary, resolved.Pattern);
         Assert.Equal(ElliottContract.SourceHeld, resolved.Source);
         Assert.True(resolved.Frozen);
         Assert.True(resolved.HoldNeedsReview);
         Assert.Equal("Held, needs review", resolved.HoldLabel);
+    }
+
+    [Fact]
+    public void Held_complete_is_held_source_and_not_frozen()
+    {
+        var held = Impulse("HeldImpulse", 90);
+        var counts = new ElliottWave.FakeCountSet
+        {
+            Label = "Held, complete",
+            Primary = Impulse("Primary", 100),
+            Held = new ElliottWave.FakeHeld { HoldTimeUtc = new DateTime(2026, 6, 1, 14, 0, 0, DateTimeKind.Utc) },
+            HeldPattern = held
+        };
+
+        ElliottShownResolution resolved = ElliottShownResolver.Resolve(counts, "Primary", null);
+
+        Assert.Same(held, resolved.Pattern);
+        Assert.Equal(ElliottContract.SourceHeld, resolved.Source);
+        Assert.Equal("Held, complete", resolved.HoldLabel);
+        Assert.Null(resolved.Frozen);
+        Assert.Null(resolved.HoldNeedsReview);
     }
 
     [Fact]
@@ -183,6 +272,7 @@ public class ElliottShownResolverTests
         Assert.Null(resolved.Contract);
         Assert.Null(resolved.Source);
         Assert.False(ElliottContract.IsShownSample(ToSlice(resolved, null)));
+        Assert.False(HubComplete(ToSlice(resolved, null), published: false));
     }
 
     [Fact]
@@ -195,6 +285,7 @@ public class ElliottShownResolverTests
         Assert.True(resolved.UsedShown);
         Assert.Null(resolved.Pattern);
         Assert.Null(resolved.Contract);
+        Assert.False(HubComplete(ToSlice(resolved, null), published: false));
     }
 
     [Fact]
@@ -253,6 +344,49 @@ public class ElliottShownResolverTests
         JsonElement json = ElliottJson(slice);
         Assert.False(json.TryGetProperty("contract", out _));
         Assert.False(json.TryGetProperty("source", out _));
+        Assert.True(HubComplete(slice, published: true));
+    }
+
+    [Fact]
+    public void Shown_slot_overload_selects_alternate_when_lattice_id_is_empty()
+    {
+        var primary = Impulse("Primary", 100);
+        var alternate = Zigzag("AlternateZigzag", 70);
+        var counts = new ElliottWave.FakeCountSet
+        {
+            Label = "Proposal",
+            Primary = primary,
+            Alternate = alternate
+        };
+
+        ElliottShownResolution resolved = ElliottShownResolver.Resolve(counts, null, ElliottWave.CountSlot.Alternate);
+
+        Assert.True(resolved.UsedShown);
+        Assert.Same(alternate, resolved.Pattern);
+        Assert.NotSame(primary, resolved.Pattern);
+        Assert.Equal(ElliottContract.SourceProposal, resolved.Source);
+    }
+
+    [Fact]
+    public void Source_comes_from_HoldLabel_Name_not_from_count_flags()
+    {
+        var held = Impulse("HeldImpulse", 90);
+        var counts = new ElliottWave.FakeCountSet
+        {
+            Label = "Scenario",
+            Primary = Impulse("Primary", 100),
+            Held = new ElliottWave.FakeHeld { HoldTimeUtc = new DateTime(2026, 6, 1, 14, 0, 0, DateTimeKind.Utc) },
+            HeldPattern = held,
+            ScenarioPattern = null,
+            ScenarioHeld = false
+        };
+
+        ElliottShownResolution resolved = ElliottShownResolver.Resolve(counts, "Primary", null);
+
+        Assert.Same(held, resolved.Pattern);
+        Assert.Equal(ElliottContract.SourceScenario, resolved.Source);
+        Assert.Equal("Scenario", resolved.HoldLabel);
+        Assert.True(resolved.Frozen);
     }
 
     [Fact]
@@ -298,7 +432,8 @@ public class ElliottShownResolverTests
                     Family = "Impulse",
                     Contract = ElliottContract.ShownV1,
                     Source = ElliottContract.SourceProposal,
-                    Frozen = true
+                    Frozen = true,
+                    HeldSince = new DateTime(2026, 6, 1, 14, 0, 0, DateTimeKind.Utc)
                 }
             });
 
@@ -318,6 +453,7 @@ public class ElliottShownResolverTests
             Assert.Equal(ElliottContract.ShownV1, second.GetProperty("contract").GetString());
             Assert.Equal(ElliottContract.SourceProposal, second.GetProperty("source").GetString());
             Assert.True(second.GetProperty("frozen").GetBoolean());
+            Assert.Equal("2026-06-01T14:00:00Z", second.GetProperty("heldSince").GetString());
         }
         finally
         {
@@ -345,6 +481,7 @@ public class ElliottShownResolverTests
         Assert.Same(held, resolved.Pattern);
         Assert.Equal(ElliottContract.SourceHeld, resolved.Source);
         Assert.True(resolved.ScenarioHeld);
+        Assert.Equal("live-hold", resolved.ScenarioId);
         Assert.Null(resolved.Frozen);
     }
 
@@ -369,6 +506,24 @@ public class ElliottShownResolverTests
         InvalidationPrice = invalidation,
         InvalidationRule = "Origin of A"
     };
+
+    private static bool HubComplete(ElliottSlice elliott, bool published)
+    {
+        var hub = new SnapshotHub();
+        var t0 = new DateTime(2026, 12, 22, 20, 0, 0, DateTimeKind.Utc);
+        hub.PublishRjbo(new RjboSlice
+        {
+            ClosedBarOpenUtc = t0,
+            InstanceFound = true,
+            ContractReady = true,
+            TradeCount = 4
+        });
+        hub.PublishTrend(new TrendSlice { ClosedBarOpenUtc = t0 });
+        elliott.ClosedBarOpenUtc = t0;
+        elliott.Published = published;
+        hub.PublishElliott(elliott);
+        return hub.Build(ChartRole.Rjbo1m, t0, 100, "BTCUSDT_SWAP", t0.AddMinutes(1)).Complete;
+    }
 
     private static ElliottSlice ToSlice(ElliottShownResolution resolved, ElliottWave.FakePattern? pattern)
     {

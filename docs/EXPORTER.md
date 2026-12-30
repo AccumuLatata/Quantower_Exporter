@@ -46,7 +46,7 @@ Orderflow misst der Exporter selbst ueber `Symbol.NewLast`: Trade-Anzahl, Kaufvo
 
 Nach einem 30m-Schluss wartet der Exporter auf weitere Zeichnungen, bis der Stand da ist. Findet der genaue Symbol- und Periodenschluessel nichts, nimmt er den veroeffentlichten 30m-Stand desselben Symbols.
 
-`family`, `direction`, `degree`, `phase`, `status`, `invalidationPrice` und `invalidationRule` sind ab `shown-v1` der Shown-Count. `reading` bleibt der Vorschlags-Schluessel (`LatticeId` oder Slot), nicht `Held.Id`. `source` ist `proposal`, `held` oder `scenario`. `frozen` steht nur, wenn es wahr ist (Hold needs review, oder ungeloestes Szenario). `scenarioId` bleibt leer, bis EW `SelectedScenarioId` veroeffentlicht.
+`family`, `direction`, `degree`, `phase`, `status`, `invalidationPrice` und `invalidationRule` sind ab `shown-v1` der Shown-Count. `reading` bleibt der Vorschlags-Schluessel (`LatticeId` oder Slot), nicht `Held.Id`. `source` ist `proposal`, `held` oder `scenario`. `holdLabel` ist der Text von `HoldLabel.Name` (`Proposal`, `Held`, `Held, needs review`, `Held, complete`, `Scenario`). `frozen` steht nur, wenn es wahr ist (Hold needs review, oder ungeloestes Szenario); `Held, complete` ist nicht frozen. `holdNeedsReview` und `scenarioHeld` stehen nur, wenn sie wahr sind (`bool?`, nie `"frozen":false`). `heldSince` ist ISO-8601 UTC aus `Held.HoldTimeUtc`. `scenarioId` bleibt leer, bis EW `SelectedScenarioId` veroeffentlicht.
 
 ## Frische
 
